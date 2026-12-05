@@ -32820,6 +32820,71 @@ function updateNetwork(dt) {
   me.firing = firing;
   netSend({ t: "state", id: NET.myId, pos: me.pos, yaw, pitch, hp: me.hp, alive: me.alive, crouch: me.crouch, aiming: me.aiming, firing: me.firing });
 }
+/* ===== teammate name tags ===== */
+(function () {
+  var layer = document.createElement("div");
+  layer.id = "bkoTagLayer";
+  layer.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40;overflow:hidden;";
+  document.body.appendChild(layer);
+  var tagMap = new Map();
+  var tv = new Vector3();
+  var frame = 0, menuOpen = false;
+  function getTag(id) {
+    var el = tagMap.get(id);
+    if (!el) {
+      el = document.createElement("div");
+      el.style.cssText = "position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:1px 7px;font-size:12px;line-height:16px;letter-spacing:.5px;white-space:nowrap;border-radius:3px;background:rgba(6,12,20,.55);text-shadow:0 1px 2px rgba(0,0,0,.9);display:none;";
+      layer.appendChild(el);
+      tagMap.set(id, el);
+    }
+    return el;
+  }
+  function tick() {
+    requestAnimationFrame(tick);
+    frame++;
+    if (frame % 10 === 0) {
+      var ov = document.getElementById("overlay");
+      menuOpen = !!(ov && getComputedStyle(ov).display !== "none");
+    }
+    var me = players.get(NET.myId);
+    var myTeam = me ? me.team : null;
+    var teamMode = currentGameMode === "tdm" || currentGameMode === "spike";
+    var w = innerWidth, h = innerHeight;
+    avatars.forEach(function (av, id) {
+      var el = getTag(id);
+      var p = players.get(id);
+      var show = !menuOpen && !!p && !!av.group;
+      if (show && id === NET.myId) show = false;
+      if (show && teamMode) show = p.team === myTeam;
+      if (show && !teamMode) show = false;
+      if (show && p.alive === false) show = false;
+      if (!show) { if (el.style.display !== "none") el.style.display = "none"; return; }
+      tv.set(av.group.position.x, av.group.position.y + 2.38, av.group.position.z);
+      var dist = camera.position.distanceTo(tv);
+      if (dist > 70) { el.style.display = "none"; return; }
+      tv.project(camera);
+      if (tv.z > 1) { el.style.display = "none"; return; }
+      var sx = (tv.x * 0.5 + 0.5) * w;
+      var sy = (-tv.y * 0.5 + 0.5) * h;
+      if (sx < -120 || sx > w + 120 || sy < -40 || sy > h + 60) { el.style.display = "none"; return; }
+      var tc = (TEAM_COLORS[p.team] || TEAM_COLORS.blue || {}).css || "#cfe4ff";
+      var label = p.name || "Operator";
+      if (el.textContent !== label) el.textContent = label;
+      if (el.dataset.tc !== tc) {
+        el.dataset.tc = tc;
+        el.style.color = "#eaf4ff";
+        el.style.border = "1px solid " + tc;
+        el.style.boxShadow = "0 0 6px " + tc + "55";
+      }
+      el.style.left = sx.toFixed(1) + "px";
+      el.style.top = sy.toFixed(1) + "px";
+      el.style.opacity = dist > 45 ? String(Math.max(0.25, 1 - (dist - 45) / 25)) : "1";
+      el.style.display = "block";
+    });
+  }
+  tick();
+})();
+/* ===== /teammate name tags ===== */
 var clock = new Clock();
 function animate() {
   requestAnimationFrame(animate);
