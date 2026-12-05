@@ -29745,6 +29745,7 @@ var loPreviewContainer = document.getElementById("lo-preview-container");
 var previewModel = null;
 var previewResizeObserver;
 function openLoadout(fromGame = false) {
+  try { window.__bkoShopBuy = buyPhaseLive(); } catch (e) { window.__bkoShopBuy = false; }
   loadoutUI.classList.add("on");
   if (fromGame) document.exitPointerLock();
   if (previewModel) uiScene.remove(previewModel);
@@ -31555,7 +31556,13 @@ function buyPhaseLive() {
   return true;
 }
 setInterval(function () {
-  try { if (inGame) updateSpikeHUD(); } catch (e) { }
+  try {
+    if (inGame) updateSpikeHUD();
+    if (inGame && window.__bkoShopBuy && loadoutUI.classList.contains("on") && !buyPhaseLive()) {
+      window.__bkoShopBuy = false;
+      closeLoadout();
+    }
+  } catch (e) { }
 }, 200);
 /* 主机每 1 秒把剩余购买时间广播出去，纠正各客户端时钟漂移 */
 setInterval(function () {
@@ -33163,6 +33170,13 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (loadoutUI.classList.contains("on")) {
     uiControls.update();
+    try {
+      if (currentGameMode === "spike" && inGame && !paused) {
+        if (SPIKE.phase === "live") SPIKE.roundTimer = Math.max(0, SPIKE.roundTimer - dt);
+        else if (SPIKE.phase === "planted") SPIKE.timer = Math.max(0, SPIKE.timer - dt);
+        updateSpikeHUD();
+      }
+    } catch (e) { }
     renderer.render(uiScene, uiCamera);
     return;
   }
@@ -33640,6 +33654,9 @@ window.__bkoDebug=function(){
       d.mode=currentGameMode; d.round=SPIKE.round; d.phase=SPIKE.phase;
       d.net={mode:NET.mode,room:NET.roomCode};
       d.buy={active:BUY.active,remain:+buyRemain().toFixed(2),dur:BUY.dur,spawn:BUY.spawn};
+      d.rt=+SPIKE.roundTimer.toFixed(1);
+      var sr=document.getElementById("sptRound"), sc=document.getElementById("sptClock");
+      d.hudSpike={round:sr?sr.textContent:null,clock:sc?sc.textContent:null,shop:loadoutUI.classList.contains("on")};
     }catch(e3){ d.buyErr=String(e3&&e3.message); }
     d.overlay=(function(){var o=document.getElementById("overlay");if(!o)return "none";var st=getComputedStyle(o);return st.display+"/op="+st.opacity;})();
     d.hud=(function(){var h=document.getElementById("hud");if(!h)return "none";var st=getComputedStyle(h);return st.display+"/op="+st.opacity;})();
