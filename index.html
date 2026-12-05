@@ -32920,8 +32920,8 @@ function updateCameraAndWeapon(dt) {
   const eyeH = localDead ? 0.35 : 1.66 - player.crouch * 0.56;
   const speed2D = Math.hypot(player.vel.x, player.vel.z), moveFactor = Math.min(1, speed2D / 5.5);
   bobTime += dt * (7.5 + moveFactor * 7);
-  const grounded = player.onGround ? 1 : 0, bobY = Math.sin(bobTime * 2) * 0.022 * moveFactor * grounded, bobX = Math.cos(bobTime) * 0.017 * moveFactor * grounded;
-  const strafeInput = (keys["KeyD"] ? 1 : 0) - (keys["KeyA"] ? 1 : 0), targetRoll = localDead || loadoutUI.classList.contains("on") ? 0 : -strafeInput * 0.016 + Math.sin(bobTime) * 35e-4 * moveFactor;
+  const grounded = player.onGround ? 1 : 0, bobY = 0, bobX = 0;
+  const strafeInput = (keys["KeyD"] ? 1 : 0) - (keys["KeyA"] ? 1 : 0), targetRoll = 0;
   camRoll += (targetRoll - camRoll) * Math.min(1, dt * 9);
   camPunchX *= Math.exp(-11 * dt);
   camPunchY *= Math.exp(-11 * dt);
@@ -32941,32 +32941,19 @@ function updateCameraAndWeapon(dt) {
     targetPos.z += adz;
   }
   weaponRoot.position.lerp(targetPos, 1 - Math.exp(-15 * dt));
-  if (!aiming) {
-    swayX *= Math.exp(-7 * dt);
-    swayY *= Math.exp(-7 * dt);
-    weaponRoot.position.x += swayX;
-    weaponRoot.position.y += swayY;
-    weaponRoot.position.x += Math.cos(bobTime) * 0.014 * moveFactor * grounded;
-    weaponRoot.position.y += Math.abs(Math.sin(bobTime * 2)) * 0.012 * moveFactor * grounded;
-    weaponRoot.position.z += recoilZ;
-  } else {
-    swayX *= Math.exp(-15 * dt);
-    swayY *= Math.exp(-15 * dt);
-    weaponRoot.position.x += swayX * 0.05;
-    weaponRoot.position.y += swayY * 0.05;
-    weaponRoot.position.x += Math.cos(bobTime) * 2e-3 * moveFactor * grounded;
-    weaponRoot.position.y += Math.abs(Math.sin(bobTime * 2)) * 2e-3 * moveFactor * grounded;
-  }
+  swayX *= Math.exp(-10 * dt);
+  swayY *= Math.exp(-10 * dt);
+  if (!aiming) weaponRoot.position.z += recoilZ;
   recoilZ *= Math.exp(-15 * dt);
   recoilRotX *= Math.exp(-13 * dt);
   if (aiming) {
-    weaponRoot.rotation.x = -recoilRotX * 0.02 + swayY * 0.05;
-    weaponRoot.rotation.y = swayX * 0.06;
-    weaponRoot.rotation.z = -swayX * 0.06;
+    weaponRoot.rotation.x = -recoilRotX * 0.02;
+    weaponRoot.rotation.y = 0;
+    weaponRoot.rotation.z = 0;
   } else {
-    weaponRoot.rotation.x = recoilRotX + swayY * 1.6;
-    weaponRoot.rotation.y = 0.055 + swayX * 1.8;
-    weaponRoot.rotation.z = -swayX * 1.2;
+    weaponRoot.rotation.x = recoilRotX;
+    weaponRoot.rotation.y = 0.055;
+    weaponRoot.rotation.z = 0;
   }
   updateReloadFx(dt, stats);
   if (tapT > 0) {
