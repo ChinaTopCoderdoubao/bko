@@ -31351,12 +31351,14 @@ function updateSpikeHUD() {
   const on = inGame && currentGameMode === "spike";
   u.top.classList.toggle("on", on);
   if (!on) return;
-  if (u.round) u.round.textContent = "\u7B2C " + SPIKE.round + " \u56DE\u5408";
+  var buying = buyPhaseLive() && SPIKE.phase === "live";
+  if (u.round) u.round.textContent = buying ? "\u8D2D\u4E70\u9636\u6BB5" : "\u7B2C " + SPIKE.round + " \u56DE\u5408";
   let tt = 0;
   if (SPIKE.phase === "live") tt = SPIKE.roundTimer;
   else if (SPIKE.phase === "planted") tt = SPIKE.timer;
   if (u.clock) {
-    if (SPIKE.phase === "planted") u.clock.textContent = tt.toFixed(1);
+    if (buying) u.clock.textContent = Math.ceil(buyRemain()) + "s";
+    else if (SPIKE.phase === "planted") u.clock.textContent = tt.toFixed(1);
     else {
       const m = Math.floor(Math.max(0, tt) / 60), sec = Math.floor(Math.max(0, tt) % 60);
       u.clock.textContent = m + ":" + String(sec).padStart(2, "0");
@@ -31387,6 +31389,20 @@ function spikeEndVisible(on) {
   const u = spikeUI();
   if (u.end) u.end.classList.toggle("on", !!on);
 }
+var BUY = { active: false, endAt: 0, dur: 20 };
+function buyRemain() { return Math.max(0, (BUY.endAt - performance.now()) / 1000); }
+function startBuyPhase() { BUY.active = true; BUY.endAt = performance.now() + BUY.dur * 1000; }
+function buyPhaseLive() {
+  if (!BUY.active) return false;
+  if (BUY.endAt - performance.now() <= 0) { BUY.active = false; return false; }
+  return true;
+}
+setInterval(function () {
+  try { if (BUY.active && inGame) updateSpikeHUD(); } catch (e) { }
+}, 200);
+setInterval(function () {
+  try { if (BUY.active && inGame) updateSpikeHUD(); } catch (e) { }
+}, 200);
 function spikeApplyRound(m) {
   SPIKE.round = m.round;
   SPIKE.blue = m.blue;
@@ -31404,6 +31420,7 @@ function spikeApplyRound(m) {
   spikeEndVisible(false);
   spikeBar(false);
   spikeHint("");
+  var diedLastRound = localDead;
   localDead = false;
   respawnTimer = 0;
   player.health = 100;
@@ -31412,7 +31429,17 @@ function spikeApplyRound(m) {
   } catch (e) {
   }
   try {
-    credits = Math.min(9e3, credits + 2700);
+    var myTeamNow = (players.get(NET.myId) || {}).team;
+    var wonRound = !!(SPIKE.lastWinner && myTeamNow && SPIKE.lastWinner === myTeamNow);
+    credits = Math.min(9e3, credits + (wonRound ? 3000 : 1900));
+    if (diedLastRound) {
+      currentWeapon = "p250";
+      currentAttachments = Object.assign({ scope: "none", barrel: "none", mag: "standard" }, WEAPONS.p250.atts || {});
+      const ws2 = weaponState[currentWeapon];
+      if (ws2) ws2.ammo = WEAPONS[currentWeapon].magSize;
+      try { updateGameWeaponModel(); } catch (e) { }
+    }
+    startBuyPhase();
     const st = weaponState[currentWeapon];
     if (st) st.ammo = getCurrentStats().magSize;
     updateCredits();
@@ -31447,6 +31474,7 @@ function spikeShowEnd(winner, reason) {
 function spikeEndRound(winner, reason) {
   if (currentGameMode !== "spike" || SPIKE.phase === "ended") return;
   SPIKE.phase = "ended";
+  SPIKE.lastWinner = winner;
   if (winner === "blue") SPIKE.blue++;
   else SPIKE.red++;
   SPIKE.matchOver = SPIKE.blue >= SPIKE_CFG.winScore || SPIKE.red >= SPIKE_CFG.winScore;
@@ -32407,6 +32435,11 @@ function buyWeapon(id) {
 function openShop() {
   const el = document.getElementById("shopUI");
   if (!el) return;
+  if (inGame && currentGameMode === "spike" && !buyPhaseLive()) {
+    setStatus("\u8D2D\u4E70\u9636\u6BB5\u5DF2\u7ED3\u675F\uFF0C\u4E0B\u56DE\u5408\u518D\u6765");
+    try { playEmpty(); } catch (e) { }
+    return;
+  }
   for (const k in keys) keys[k] = false;
   firing = false;
   aiming = false;
@@ -32415,7 +32448,7 @@ function openShop() {
   } catch (e) {
   }
   const r = document.getElementById("shRound");
-  if (r) r.textContent = currentGameMode === "spike" ? "\u7B2C " + SPIKE.round + " \u56DE\u5408" : "\u81EA\u7531\u8D2D\u4E70";
+  if (r) r.textContent = currentGameMode === "spike" ? (buyPhaseLive() ? "\u8D2D\u4E70\u9636\u6BB5 " + Math.ceil(buyRemain()) + "s" : "\u7B2C " + SPIKE.round + " \u56DE\u5408") : "\u81EA\u7531\u8D2D\u4E70";
   el.classList.add("on");
   renderShop();
 }
@@ -33038,7 +33071,10 @@ document.addEventListener("mousemove", (e) => {
 });
 document.addEventListener("mousedown", (e) => {
   if (document.pointerLockElement !== renderer.domElement || loadoutUI.classList.contains("on")) return;
-  if (e.button === 0) firing = true;
+  if (e.button === 0) {
+    if (buyPhaseLive()) return;
+    firing = true;
+  }
   if (e.button === 2) isRightMouseDown = true;
 });
 document.addEventListener("mouseup", (e) => {
