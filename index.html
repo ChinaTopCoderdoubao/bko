@@ -514,9 +514,13 @@
   var pct=document.getElementById('bkoPct');
   var box=document.getElementById('bko-err');
   var tip=boot?boot.querySelector('.tip'):null;
-  var t0=(typeof window.__bkoT0==='number')?window.__bkoT0:performance.now();
-  var HOLD=4600, TAIL=1800, GIVEUP=30000;
-  var done=false, readyAt=0, warned=false;
+  var t0=performance.now();
+  var holdFrom=(document.readyState==='loading')?null:performance.now();
+  if(holdFrom===null){
+    document.addEventListener('DOMContentLoaded',function(){ if(holdFrom===null) holdFrom=performance.now(); });
+  }
+  var HOLD=4600, TAIL=1800;
+  var done=false, readyAt=0, lastMsg='', warned=false;
   function show(msg){
     if(!box) return;
     box.style.display='block';
@@ -548,18 +552,29 @@
     if(window.__bkoReady && !readyAt) readyAt=performance.now();
     var p;
     if(readyAt){ p=Math.min(100,Math.round((performance.now()-readyAt)/TAIL*100)); }
-    else { p=Math.min(96,Math.round(el/HOLD*100)); }
+    else if(holdFrom===null){ p=Math.min(88,Math.round(el/45)); }
+    else { p=Math.min(96,Math.round((performance.now()-holdFrom)/HOLD*100)); }
     if(pct) pct.textContent=" "+p+"%";
-    if(readyAt){
-      var need=Math.max(HOLD-el, TAIL-(performance.now()-readyAt));
+
+    if(tip && !readyAt){
+      var m;
+      if(holdFrom===null){
+        m='正在下载游戏文件 ' + Math.round(el/1000) + 's…（整包约 12MB，压缩传输约 4.4MB，网络慢时需要等待）';
+      }else{
+        m='文件已就绪，正在初始化 3D 场景 ' + Math.round(el/1000) + 's…' + (window.__bkoStage?('['+window.__bkoStage+']'):'');
+      }
+      if(m!==lastMsg){ lastMsg=m; tip.textContent=m; }
+    }
+
+    if(readyAt && holdFrom!==null){
+      var need=Math.max(HOLD-(performance.now()-holdFrom), TAIL-(performance.now()-readyAt));
       if(need<=0 && glOK){ finish(); return; }
     }
-    if(el>GIVEUP && !warned){
+    if(el>30000 && !warned && !readyAt){
       warned=true;
-      if(tip) tip.innerHTML='初始化偏慢，仍在继续。若长时间不动，请把下面这段截图发给作者：';
-      show('[提示] 已等待 '+(el/1000).toFixed(0)+' 秒仍未完成。WebGL='+(glOK?'可用':'不可用')+'，窗口='+innerWidth+'x'+innerHeight+'，UA='+navigator.userAgent);
+      show('[提示] 已等待 '+Math.round(el/1000)+' 秒。文档状态='+document.readyState+'，阶段='+(window.__bkoStage||'脚本尚未执行到初始化')+'，WebGL='+(glOK?'可用':'不可用'));
     }
-  },80);
+  },120);
 
   function finish(){
     done=true; clearInterval(iv);
@@ -28574,6 +28589,7 @@ var container = document.getElementById("app");
 var renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
+window.__bkoStage="渲染器已创建";
 renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = PCFSoftShadowMap;
 renderer.toneMapping = ACESFilmicToneMapping;
@@ -33460,8 +33476,10 @@ renderer.domElement.addEventListener("click", () => {
   if (inGame && document.pointerLockElement !== renderer.domElement && !loadoutUI.classList.contains("on")) lockPointer();
 });
 buildMap(currentMapId, Math.floor(Math.random() * 1e6));
+window.__bkoStage="地图已构建";
 updateGameWeaponModel();
 animate();
+window.__bkoStage="主循环已启动";
 
 window.__bkoReady=true;
 </script>
