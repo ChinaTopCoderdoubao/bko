@@ -32259,6 +32259,8 @@ function createRoom() {
     NET.myId = id;
     NET.roomCode = code;
     currentMapSeed = Math.floor(Math.random() * 1e6);
+    for (const pid of [...avatars.keys()]) { try { removeAvatar(pid); } catch (e) { } }
+    players.clear();
     buildMap(currentMapId, currentMapSeed);
     addLocalPlayer(id);
     peer.on("connection", onHostConnection);
@@ -32347,6 +32349,7 @@ function joinRoom(code) {
   });
 }
 function onDisconnect() {
+  try { hubUnregister(); } catch (e) { }
   inGame = false;
   paused = false;
   NET.mode = null;
@@ -33421,12 +33424,15 @@ function startGame() {
   lockPointer();
 }
 var HUB_ID = "bko-hub-zh-01";
-var HUB = { peer: null, conn: null, isHub: false, online: false, conns: new Set(), rooms: {} };
+var HUB = { peer: null, conn: null, isHub: false, online: false, conns: new Set(), rooms: {}, lastCode: null };
 function hubList() {
-  const now = Date.now(), out = [];
+  const now = Date.now(), out = [], seen = {};
   for (const c in HUB.rooms) {
     if (now - HUB.rooms[c].ts > 25000) { delete HUB.rooms[c]; continue; }
-    out.push(HUB.rooms[c]);
+    const r = HUB.rooms[c];
+    if (!r || !r.code || seen[r.code]) continue;
+    seen[r.code] = 1;
+    out.push(r);
   }
   return out;
 }
@@ -33460,14 +33466,22 @@ function hubAsk() {
 }
 function hubRegister() {
   if (NET.mode !== "host" || !NET.roomCode) return;
+  if (HUB.lastCode && HUB.lastCode !== NET.roomCode) hubUnregisterCode(HUB.lastCode);
+  HUB.lastCode = NET.roomCode;
   const n = Math.max(1, players.size || 1);
   if (HUB.isHub) { HUB.rooms[NET.roomCode] = { code: NET.roomCode, players: n, ts: Date.now() }; hubPublish(); }
   else if (HUB.conn && HUB.conn.open) hubSend(HUB.conn, { t: "reg", code: NET.roomCode, players: n });
 }
+function hubUnregisterCode(code) {
+  if (!code) return;
+  if (HUB.isHub) { if (HUB.rooms[code]) { delete HUB.rooms[code]; hubPublish(); } }
+  else if (HUB.conn && HUB.conn.open) hubSend(HUB.conn, { t: "unreg", code: code });
+}
 function hubUnregister() {
-  if (!NET.roomCode) return;
-  if (HUB.isHub) { delete HUB.rooms[NET.roomCode]; hubPublish(); }
-  else if (HUB.conn && HUB.conn.open) hubSend(HUB.conn, { t: "unreg", code: NET.roomCode });
+  const code = HUB.lastCode || NET.roomCode;
+  HUB.lastCode = null;
+  if (!code) return;
+  hubUnregisterCode(code);
 }
 function hubAttach() {
   let p;
