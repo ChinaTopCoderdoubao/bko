@@ -28642,8 +28642,8 @@ window.__bkoSoft=(function(){
     return /swiftshader|software|basic render|llvmpipe|microsoft|mesa/i.test(r);
   }catch(err){ return false; }
 })();
-window.__bkoScale=window.__bkoSoft?0.55:1;
-if(window.__bkoSoft){ try{ renderer.setPixelRatio(window.__bkoScale); }catch(e2){} }
+window.__bkoScale=window.__bkoSoft?0.55:Math.min(1.5,Math.max(1.25,window.devicePixelRatio||1));
+try{ renderer.setPixelRatio(window.__bkoScale); }catch(e2){}
 renderer.setSize(innerWidth, innerHeight);
 window.__bkoStage="渲染器已创建";
 renderer.shadowMap.enabled = false;
@@ -28687,11 +28687,12 @@ function makeTexture(canvas, rx = 1, ry = 1, srgb = true) {
   const t = new CanvasTexture(canvas);
   t.wrapS = t.wrapT = RepeatWrapping;
   t.repeat.set(rx, ry);
+  try { t.anisotropy = 4; } catch (e) { }
   if (srgb) t.colorSpace = SRGBColorSpace;
   return t;
 }
 function concreteTexture(baseColor) {
-  const S = 256, c = makeCanvas(S, S), ctx = c.getContext("2d");
+  const S = 384, c = makeCanvas(S, S), ctx = c.getContext("2d");
   const colorStr = "#" + baseColor.toString(16).padStart(6, "0");
   ctx.fillStyle = colorStr;
   ctx.fillRect(0, 0, S, S);
@@ -28720,7 +28721,7 @@ function heightFromBase(base, S) {
   return c;
 }
 function metalPanelTexture(baseColor) {
-  const S = 256, c = makeCanvas(S, S), ctx = c.getContext("2d");
+  const S = 384, c = makeCanvas(S, S), ctx = c.getContext("2d");
   const hex = "#" + baseColor.toString(16).padStart(6, "0");
   ctx.fillStyle = hex;
   ctx.fillRect(0, 0, S, S);
@@ -28757,7 +28758,7 @@ function metalPanelTexture(baseColor) {
   return c;
 }
 function crateTexture(baseColor) {
-  const S = 256, c = makeCanvas(S, S), ctx = c.getContext("2d");
+  const S = 384, c = makeCanvas(S, S), ctx = c.getContext("2d");
   const hex = "#" + baseColor.toString(16).padStart(6, "0");
   ctx.fillStyle = hex;
   ctx.fillRect(0, 0, S, S);
@@ -28792,7 +28793,7 @@ function crateTexture(baseColor) {
   return c;
 }
 function corrugatedTexture(baseColor) {
-  const S = 256, c = makeCanvas(S, S), ctx = c.getContext("2d");
+  const S = 384, c = makeCanvas(S, S), ctx = c.getContext("2d");
   const hex = "#" + baseColor.toString(16).padStart(6, "0");
   ctx.fillStyle = hex;
   ctx.fillRect(0, 0, S, S);
@@ -28817,7 +28818,7 @@ function corrugatedTexture(baseColor) {
   return c;
 }
 function targetTexture() {
-  const S = 256, c = makeCanvas(S, S), ctx = c.getContext("2d");
+  const S = 384, c = makeCanvas(S, S), ctx = c.getContext("2d");
   ctx.fillStyle = "#e9e6df";
   ctx.fillRect(0, 0, S, S);
   const rings = [[110, "#c92a2a"], [86, "#e9e6df"], [62, "#c92a2a"], [38, "#e9e6df"], [16, "#c92a2a"]];
@@ -33609,7 +33610,7 @@ window.__bkoCompat=function(){
 window.addEventListener("keydown",function(e){
   if(e.code==="F2"){
     e.preventDefault();
-    var s2=window.__bkoScale>=1?0.5:(window.__bkoScale>=0.7?1:0.7);
+    var s2=window.__bkoScale>=1.2?1:(window.__bkoScale>=0.9?0.7:(window.__bkoScale>=0.6?0.5:1.25));
     window.__bkoScale=s2;
     try{ renderer.setPixelRatio(s2); renderer.setSize(innerWidth,innerHeight); }catch(err){}
     if(window.__bkoDiag) window.__bkoDiag("画质缩放：" + Math.round(s2*100) + "%（F2 循环切换）");
