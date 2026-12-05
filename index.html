@@ -476,7 +476,7 @@
 #bko-boot .ldrow{display:flex;align-items:center;justify-content:space-between;padding:10px 22px;font:600 10px/1 ui-monospace,monospace;letter-spacing:4px;color:#9a8a68}
 #bko-boot .ldrow em{font-style:normal;color:#f0b445}
 #bko-boot .tip{position:absolute;left:0;right:0;bottom:44px;z-index:2;font-size:11px;letter-spacing:1px;color:#4c4436;text-align:center;line-height:1.8;padding:0 20px}
-#bko-err{position:relative;z-index:3;display:none;margin-top:6px;max-width:min(760px,90vw);max-height:40vh;overflow:auto;padding:12px 14px;border:1px solid #4a1f24;background:#160c0e;color:#ff9aa1;font:12px/1.6 Consolas,monospace;white-space:pre-wrap;border-radius:6px}
+#bko-err{position:absolute;z-index:6;display:none;left:50%;transform:translateX(-50%);bottom:86px;width:min(820px,92vw);max-height:42vh;overflow:auto;padding:12px 14px;border:1px solid #4a1f24;background:#160c0e;color:#ff9aa1;font:12px/1.6 Consolas,monospace;white-space:pre-wrap;border-radius:6px}
 </style>
 <script>window.__bkoT0=performance.now();</script>
 <div id="bko-boot">
@@ -494,24 +494,65 @@
 </div>
 <script>
 (function(){
+  var boot=document.getElementById('bko-boot');
+  var pct=document.getElementById('bkoPct');
   var box=document.getElementById('bko-err');
+  var tip=boot?boot.querySelector('.tip'):null;
+  var t0=(typeof window.__bkoT0==='number')?window.__bkoT0:performance.now();
+  var HOLD=4600, TAIL=1800, GIVEUP=30000;
+  var done=false, readyAt=0, warned=false;
   function show(msg){
-    var el=document.getElementById('bko-boot'); if(el) el.classList.remove('done'), el.style.opacity=1;
-    if(box){ box.style.display='block'; box.textContent+=msg+"\n"; }
+    if(!box) return;
+    box.style.display='block';
+    box.textContent += msg+"\n";
+    if(boot){ boot.classList.remove('done'); boot.style.opacity=1; }
   }
+  window.__bkoShow=show;
   window.addEventListener('error',function(e){
     show('[错误] '+(e.message||'')+(e.filename?(' @ '+(e.filename.split('/').pop())+':'+e.lineno):''));
   });
   window.addEventListener('unhandledrejection',function(e){
     show('[错误] '+(e.reason&&e.reason.message?e.reason.message:String(e.reason)));
   });
-  setTimeout(function(){
-    var el=document.getElementById('bko-boot');
-    if(el && !el.classList.contains('done')){
-      var t=el.querySelector('.tip');
-      if(t) t.innerHTML='加载时间偏长。若长时间停在此页，请确认浏览器已开启硬件加速（Chrome 设置 → 系统 → 使用硬件加速）。';
+
+  var glOK=false, glMsg='';
+  try{
+    var c=document.createElement('canvas');
+    var gl=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');
+    glOK=!!gl;
+  }catch(err){ glMsg=(err&&err.message)?err.message:String(err); }
+  if(!glOK){
+    show('[致命] 这台电脑的浏览器无法创建 WebGL 上下文'+(glMsg?('：'+glMsg):'')+'。请到 浏览器设置 → 系统 → 打开“使用硬件加速(图形加速)”，完全退出浏览器后重开；或换最新版 Chrome / Edge。');
+  }
+
+  if(pct) pct.textContent=" 0%";
+  var iv=setInterval(function(){
+    if(done) return;
+    var el=performance.now()-t0;
+    if(window.__bkoReady && !readyAt) readyAt=performance.now();
+    var p;
+    if(readyAt){ p=Math.min(100,Math.round((performance.now()-readyAt)/TAIL*100)); }
+    else { p=Math.min(96,Math.round(el/HOLD*100)); }
+    if(pct) pct.textContent=" "+p+"%";
+    if(readyAt){
+      var need=Math.max(HOLD-el, TAIL-(performance.now()-readyAt));
+      if(need<=0 && glOK){ finish(); return; }
     }
-  },15000);
+    if(el>GIVEUP && !warned){
+      warned=true;
+      if(tip) tip.innerHTML='初始化偏慢，仍在继续。若长时间不动，请把下面这段截图发给作者：';
+      show('[提示] 已等待 '+(el/1000).toFixed(0)+' 秒仍未完成。WebGL='+(glOK?'可用':'不可用')+'，窗口='+innerWidth+'x'+innerHeight+'，UA='+navigator.userAgent);
+    }
+  },80);
+
+  function finish(){
+    done=true; clearInterval(iv);
+    if(pct) pct.textContent=" 100%";
+    if(boot){
+      boot.classList.add('done');
+      setTimeout(function(){ if(boot.parentNode) boot.remove(); },650);
+    }
+  }
 })();
 </script>
 
@@ -33327,28 +33368,7 @@ buildMap(currentMapId, Math.floor(Math.random() * 1e6));
 updateGameWeaponModel();
 animate();
 
-try{
-  var __bk=document.getElementById("bko-boot");
-  if(__bk){
-    var __HOLD=4600;   /* 最短总时长 */                                  /* 固定展示时长(ms) */
-    var __TAIL=1800;                                  /* init 完成后至少停留 */
-    var __pct=document.getElementById("bkoPct");
-    var __t0=(typeof window.__bkoT0==="number")?window.__bkoT0:(performance.now()-1200);
-    var __iv=setInterval(function(){
-      var p=Math.min(100,Math.round((performance.now()-__t0)/(__deadline-__t0)*100));
-      if(__pct)__pct.textContent=" "+p+"%";
-      if(p>=100)clearInterval(__iv);
-    },50);
-    var __deadline=Math.max(__t0+__HOLD, performance.now()+__TAIL);
-    var __wait=Math.max(0,__deadline-performance.now());
-    setTimeout(function(){
-      clearInterval(__iv);
-      if(__pct)__pct.textContent=" 100%";
-      __bk.classList.add("done");
-      setTimeout(function(){if(__bk.parentNode)__bk.remove()},650);
-    },__wait);
-  }
-}catch(e){}
+window.__bkoReady=true;
 </script>
 <div id="teamSelect" class="hidden">
   <div class="ts-inner">
