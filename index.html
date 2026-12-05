@@ -529,17 +529,28 @@
   var HOLD=4600, TAIL=1800;
   var done=false, readyAt=0, lastMsg='', warned=false;
   function show(msg){
-    try{ (window.__bkoLogs=window.__bkoLogs||[]).push(msg); }catch(e0){}
+    try{
+      var arr=(window.__bkoLogs=window.__bkoLogs||[]);
+      var same=arr.length && arr[arr.length-1].indexOf(msg.replace(/ \(\d+\)$/,""))===0;
+      if(same){
+        var m=arr[arr.length-1].match(/ \((\d+)\)$/);
+        var n=(m?parseInt(m[1],10):1)+1;
+        arr[arr.length-1]=msg.replace(/ \(\d+\)$/,"")+" ("+n+")";
+      }else{
+        arr.push(msg);
+        if(arr.length>12) arr.shift();
+      }
+    }catch(e0){}
     var live=(boot && boot.parentNode && document.body.contains(boot));
     if(live && box){
       box.style.display='block';
-      box.textContent += msg+"\n";
+      box.textContent=(window.__bkoLogs||[]).join("\n");
       boot.classList.remove('done'); boot.style.opacity=1;
       return;
     }
     try{
       var el=ensureDiag();
-      el.textContent=(el.textContent?el.textContent+"\n":"")+msg;
+      el.textContent=(window.__bkoLogs||[]).join("\n");
       el.style.display='block';
     }catch(e1){}
   }
@@ -25821,7 +25832,7 @@ var OrbitControls = class extends EventDispatcher {
     function onPointerDown(event) {
       if (scope.enabled === false) return;
       if (pointers.length === 0) {
-        scope.domElement.setPointerCapture(event.pointerId);
+        try { scope.domElement.setPointerCapture(event.pointerId); } catch (eP) { /* 指针已失效，忽略 */ }
         scope.domElement.addEventListener("pointermove", onPointerMove);
         scope.domElement.addEventListener("pointerup", onPointerUp);
       }
