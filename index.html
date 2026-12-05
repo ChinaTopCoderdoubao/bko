@@ -536,7 +536,7 @@
   if(holdFrom===null){
     document.addEventListener('DOMContentLoaded',function(){ if(holdFrom===null) holdFrom=performance.now(); });
   }
-  var HOLD=4600, TAIL=1800, GIVEUP=30000;
+  var HOLD=1500, TAIL=700, GIVEUP=30000;
   var done=false, readyAt=0, lastMsg='', warned=false;
 
   /* 载入阶段的错误仍然显示（此时卡住就没法自救了）；进入后静默，只记日志 */
