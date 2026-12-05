@@ -517,6 +517,7 @@
     console.error=function(){ push('E: ',arguments); return ce.apply(console,arguments); };
     console.warn=function(){ push('W: ',arguments); return cw.apply(console,arguments); };
   })();
+  var boot=document.getElementById('bko-boot');
   var pct=document.getElementById('bkoPct');
   var box=document.getElementById('bko-err');
   var tip=boot?boot.querySelector('.tip'):null;
@@ -28632,6 +28633,17 @@ var FFA_COLORS = [16766011, 13393384, 16749099, 2148759, 15754645, 8675063];
 var container = document.getElementById("app");
 var renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
 renderer.setPixelRatio(1);
+window.__bkoSoft=(function(){
+  try{
+    var gl=renderer.getContext();
+    var e=gl.getExtension("WEBGL_debug_renderer_info");
+    var r=String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));
+    window.__bkoGPU=r;
+    return /swiftshader|software|basic render|llvmpipe|microsoft|mesa/i.test(r);
+  }catch(err){ return false; }
+})();
+window.__bkoScale=window.__bkoSoft?0.55:1;
+if(window.__bkoSoft){ try{ renderer.setPixelRatio(window.__bkoScale); }catch(e2){} }
 renderer.setSize(innerWidth, innerHeight);
 window.__bkoStage="渲染器已创建";
 renderer.shadowMap.enabled = false;
@@ -33524,6 +33536,37 @@ window.__bkoStage="地图已构建";
 updateGameWeaponModel();
 animate();
 window.__bkoStage="主循环已启动";
+window.__bkoCompat=function(){
+  try{
+    scene.traverse(function(o){
+      if(!o.material) return;
+      var ms=Array.isArray(o.material)?o.material:[o.material];
+      for(var i=0;i<ms.length;i++){
+        var m=ms[i];
+        if(m.map){ m.map=null; }
+        if(m.normalMap){ m.normalMap=null; }
+        if(m.emissiveMap){ m.emissiveMap=null; }
+        if(m.roughnessMap){ m.roughnessMap=null; }
+        if(m.metalnessMap){ m.metalnessMap=null; }
+        m.needsUpdate=true;
+      }
+    });
+    return true;
+  }catch(e){ return false; }
+};
+window.addEventListener("keydown",function(e){
+  if(e.code==="F2"){
+    e.preventDefault();
+    var s2=window.__bkoScale>=1?0.5:(window.__bkoScale>=0.7?1:0.7);
+    window.__bkoScale=s2;
+    try{ renderer.setPixelRatio(s2); renderer.setSize(innerWidth,innerHeight); }catch(err){}
+    if(window.__bkoDiag) window.__bkoDiag("画质缩放：" + Math.round(s2*100) + "%（F2 循环切换）");
+  }else if(e.code==="F4"){
+    e.preventDefault();
+    var ok=window.__bkoCompat();
+    if(window.__bkoDiag) window.__bkoDiag(ok?"已切换兼容模式：去掉全部贴图（再按 F4 无效，需刷新恢复）":"兼容模式应用失败");
+  }
+},true);
 window.__bkoDebug=function(){
   var d={frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
