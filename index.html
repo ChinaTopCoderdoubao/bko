@@ -529,10 +529,19 @@
   var HOLD=4600, TAIL=1800;
   var done=false, readyAt=0, lastMsg='', warned=false;
   function show(msg){
-    if(!box) return;
-    box.style.display='block';
-    box.textContent += msg+"\n";
-    if(boot){ boot.classList.remove('done'); boot.style.opacity=1; }
+    try{ (window.__bkoLogs=window.__bkoLogs||[]).push(msg); }catch(e0){}
+    var live=(boot && boot.parentNode && document.body.contains(boot));
+    if(live && box){
+      box.style.display='block';
+      box.textContent += msg+"\n";
+      boot.classList.remove('done'); boot.style.opacity=1;
+      return;
+    }
+    try{
+      var el=ensureDiag();
+      el.textContent=(el.textContent?el.textContent+"\n":"")+msg;
+      el.style.display='block';
+    }catch(e1){}
   }
   window.__bkoShow=show;
   window.addEventListener('error',function(e){
@@ -33536,6 +33545,26 @@ window.__bkoStage="地图已构建";
 updateGameWeaponModel();
 animate();
 window.__bkoStage="主循环已启动";
+window.__bkoFixUI=function(){
+  var log=[];
+  try{ ui.hud.classList.add("on"); log.push("hud.on"); }catch(e){ log.push("hud:"+e.message); }
+  try{ ui.crosshair.classList.add("on"); log.push("cross.on"); }catch(e){ log.push("cross:"+e.message); }
+  try{ ui.overlay.classList.add("hide"); log.push("overlay.hide"); }catch(e){ log.push("ov:"+e.message); }
+  return log.join(",");
+};
+window.__bkoResize=function(){
+  try{
+    renderer.setPixelRatio(window.__bkoScale||1);
+    renderer.setSize(innerWidth,innerHeight);
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    return "resized "+innerWidth+"x"+innerHeight+" pr="+(window.__bkoScale||1);
+  }catch(e){ return "resize err: "+e.message; }
+};
+window.addEventListener("keydown",function(e){
+  if(e.code==="F6"){ e.preventDefault(); if(window.__bkoDiag) window.__bkoDiag("修复界面：" + window.__bkoFixUI()); }
+  else if(e.code==="F7"){ e.preventDefault(); if(window.__bkoDiag) window.__bkoDiag(window.__bkoResize()); }
+},true);
 window.__bkoCompat=function(){
   try{
     scene.traverse(function(o){
@@ -33585,6 +33614,11 @@ window.__bkoDebug=function(){
     d.hp=(typeof player!=="undefined")?player.health:null;
     d.overlay=(function(){var o=document.getElementById("overlay");if(!o)return "none";var st=getComputedStyle(o);return st.display+"/op="+st.opacity;})();
     d.hud=(function(){var h=document.getElementById("hud");if(!h)return "none";var st=getComputedStyle(h);return st.display+"/op="+st.opacity;})();
+    d.hit=(function(){try{var el=document.elementFromPoint(Math.floor(innerWidth/2),Math.floor(innerHeight/2));return el?(el.tagName+"#"+el.id+"."+String(el.className)).slice(0,60):"none";}catch(e4){return "err";}})();
+    d.canvasRect=(function(){try{var c=renderer.domElement;var r=c.getBoundingClientRect();var st=getComputedStyle(c);return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),st.opacity,st.visibility,st.display];}catch(e5){return "err";}})();
+    d.hudCls=(function(){var h=document.getElementById("hud");return h?h.className:"none";})();
+    d.ovCls=(function(){var o=document.getElementById("overlay");return o?o.className:"none";})();
+    d.scroll=[Math.round(scrollX),Math.round(scrollY),innerWidth,innerHeight,devicePixelRatio];
     d.pixel=(function(){try{renderer.render(scene,camera);var gl=renderer.getContext();var px=new Uint8Array(4);gl.readPixels(Math.floor(gl.drawingBufferWidth/2),Math.floor(gl.drawingBufferHeight/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return [px[0],px[1],px[2],px[3]];}catch(e3){return String(e3.message||e3);}})();
   }catch(e){ d.err=String((e&&e.message)||e); }
   return d;
