@@ -126,6 +126,22 @@
   /* ---------- 装备商店 ---------- */
   #hudCredits{position:absolute;left:42px;bottom:76px;font:700 15px/1 "Rajdhani",ui-monospace,monospace;
     letter-spacing:1.5px;color:#9de0a8;text-shadow:0 0 12px rgba(120,255,170,.3);}
+  #chatWrap{position:fixed;left:16px;bottom:150px;z-index:36;width:min(390px,44vw);pointer-events:none;
+    font-family:"HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif}
+  #chatLog{display:flex;flex-direction:column;gap:3px;margin-bottom:7px}
+  #chatLog .cm{font:12.5px/1.45 inherit;color:#e2ebf7;background:rgba(3,7,13,.62);border-left:2px solid rgba(240,180,69,.5);
+    padding:3px 9px;border-radius:3px;text-shadow:0 1px 2px #000;opacity:0;transform:translateX(-8px);
+    animation:chatIn .16s ease forwards;transition:opacity .7s}
+  #chatLog .cm.fade{opacity:0}
+  #chatLog .cm b{font-weight:700;margin-right:6px;color:#f0b445}
+  #chatLog .cm.blu b{color:#4dabf7}
+  #chatLog .cm.red b{color:#ff6b6b}
+  #chatInput{pointer-events:auto;display:none;width:100%;box-sizing:border-box;background:rgba(3,7,13,.9);
+    border:1px solid rgba(240,180,69,.5);border-radius:4px;color:#fff;padding:7px 10px;
+    font:13px/1.3 inherit;outline:none;box-shadow:0 6px 22px rgba(0,0,0,.6)}
+  #chatInput.on{display:block}
+  #chatInput::placeholder{color:#7d8794}
+  @keyframes chatIn{to{opacity:1;transform:translateX(0)}}
   #shopUI{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;opacity:0;pointer-events:none;
     transition:opacity .18s;color:#eaf2fb;
     background:
@@ -559,6 +575,10 @@
 <div id="app"></div>
 <div id="vignette"></div>
 
+<div id="chatWrap">
+  <div id="chatLog"></div>
+  <input id="chatInput" maxlength="80" autocomplete="off" spellcheck="false" placeholder="说点什么…  回车发送 / Esc 取消">
+</div>
 <div id="hud">
   <div id="topbar">
     <div class="stat" id="stat-blue"><span class="lbl" style="color:#4dabf7">BLUE</span><span class="val team-score team-blue" id="blueScore">0</span></div>
@@ -31903,6 +31923,14 @@ function handleMessage(msg, fromConn) {
   if (!msg || !msg.t) return;
   const isHost = NET.mode === "host", senderId = fromConn ? fromConn.peer : null;
   switch (msg.t) {
+    case "chat": {
+      const rawText = String(msg.text == null ? "" : msg.text).slice(0, 80);
+      if (!rawText) break;
+      const nm = (isHost ? ((players.get(senderId) || {}).name) : msg.name) || "\u73A9\u5BB6";
+      chatAdd(nm, rawText, msg.team);
+      if (isHost) broadcast({ t: "chat", name: nm, text: rawText, team: msg.team }, senderId);
+      break;
+    }
     case "hello": {
       if (!isHost) break;
       const id = fromConn.peer;
@@ -32528,6 +32556,64 @@ function toggleShop() {
   const btn = document.getElementById("shClose");
   if (btn) btn.addEventListener("click", closeShop);
 }
+var chatOpen = false;
+function chatEls() {
+  return { log: document.getElementById("chatLog"), input: document.getElementById("chatInput") };
+}
+function chatAdd(name, text, team) {
+  const els = chatEls();
+  if (!els.log) return;
+  const row = document.createElement("div");
+  row.className = "cm" + (team === "blue" ? " blu" : team === "red" ? " red" : "");
+  const b = document.createElement("b");
+  b.textContent = name;
+  row.appendChild(b);
+  row.appendChild(document.createTextNode(text));
+  els.log.appendChild(row);
+  while (els.log.children.length > 6) els.log.removeChild(els.log.firstChild);
+  setTimeout(function () { row.classList.add("fade"); }, 12000);
+  setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 13200);
+}
+function openChat() {
+  const els = chatEls();
+  if (!els.input || chatOpen) return;
+  chatOpen = true;
+  for (const k in keys) keys[k] = false;
+  firing = false;
+  aiming = false;
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { }
+  els.input.value = "";
+  els.input.classList.add("on");
+  setTimeout(function () { els.input.focus(); }, 30);
+}
+function closeChat() {
+  const els = chatEls();
+  chatOpen = false;
+  if (els.input) { els.input.classList.remove("on"); els.input.blur(); }
+  try { lockPointer(); } catch (e) { }
+}
+function sendChat() {
+  const els = chatEls();
+  if (!els.input) return;
+  const v = els.input.value.trim().slice(0, 80);
+  els.input.value = "";
+  closeChat();
+  if (!v) return;
+  const me = players.get(NET.myId);
+  const team = me ? me.team : "ffa";
+  chatAdd(myName, v, team);
+  netSend({ t: "chat", name: myName, text: v, team });
+}
+(function initChat() {
+  const els = chatEls();
+  if (!els.input) return;
+  els.input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); sendChat(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeChat(); }
+    e.stopPropagation();
+  });
+  els.input.addEventListener("keyup", function (e) { e.stopPropagation(); });
+})();
 function setStatus(text) {
   ui.status.textContent = text || "";
 }
@@ -33097,6 +33183,15 @@ addEventListener("keydown", (e) => {
   if (inGame && document.pointerLockElement === renderer.domElement) {
     if (e.ctrlKey || e.metaKey) e.preventDefault();
     if (e.code === "Tab" || e.code === "Space") e.preventDefault();
+  }
+  if (chatOpen) {
+    if (e.code === "Escape") { closeChat(); e.preventDefault(); }
+    return;
+  }
+  if ((e.code === "Enter" || e.code === "KeyT") && inGame && !localDead && !loadoutUI.classList.contains("on") && !shopIsOpen()) {
+    e.preventDefault();
+    openChat();
+    return;
   }
   if (e.code === "KeyB" && inGame && !paused && !localDead && !loadoutUI.classList.contains("on")) {
     toggleShop();
