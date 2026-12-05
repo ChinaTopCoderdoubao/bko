@@ -33636,6 +33636,11 @@ window.__bkoDebug=function(){
     d.dead=(typeof localDead!=="undefined")?localDead:null;
     d.pos=[+player.pos.x.toFixed(2),+player.pos.y.toFixed(2),+player.pos.z.toFixed(2)];
     d.hp=(typeof player!=="undefined")?player.health:null;
+    try{
+      d.mode=currentGameMode; d.round=SPIKE.round; d.phase=SPIKE.phase;
+      d.net={mode:NET.mode,room:NET.roomCode};
+      d.buy={active:BUY.active,remain:+buyRemain().toFixed(2),dur:BUY.dur,spawn:BUY.spawn};
+    }catch(e3){ d.buyErr=String(e3&&e3.message); }
     d.overlay=(function(){var o=document.getElementById("overlay");if(!o)return "none";var st=getComputedStyle(o);return st.display+"/op="+st.opacity;})();
     d.hud=(function(){var h=document.getElementById("hud");if(!h)return "none";var st=getComputedStyle(h);return st.display+"/op="+st.opacity;})();
     d.hit=(function(){try{var el=document.elementFromPoint(Math.floor(innerWidth/2),Math.floor(innerHeight/2));return el?(el.tagName+"#"+el.id+"."+String(el.className)).slice(0,60):"none";}catch(e4){return "err";}})();
