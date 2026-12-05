@@ -31540,20 +31540,26 @@ function spikeEndVisible(on) {
   const u = spikeUI();
   if (u.end) u.end.classList.toggle("on", !!on);
 }
-var BUY = { active: false, endAt: 0, dur: 20 };
+var BUY = { active: false, endAt: 0, dur: 20, spawn: null };
 function buyRemain() { return Math.max(0, (BUY.endAt - performance.now()) / 1000); }
-function startBuyPhase() { BUY.active = true; BUY.endAt = performance.now() + BUY.dur * 1000; }
+function startBuyPhase(ms) {
+  BUY.active = true;
+  BUY.endAt = performance.now() + (typeof ms === "number" ? ms : BUY.dur * 1000);
+  BUY.spawn = [player.pos.x, player.pos.z];
+  try { updateSpikeHUD(); } catch (e) { }
+}
 function buyPhaseLive() {
   if (!BUY.active) return false;
   if (BUY.endAt - performance.now() <= 0) { BUY.active = false; return false; }
   return true;
 }
 setInterval(function () {
-  try { if (BUY.active && inGame) updateSpikeHUD(); } catch (e) { }
+  try { if (inGame) updateSpikeHUD(); } catch (e) { }
 }, 200);
+/* 主机每 1 秒把剩余购买时间广播出去，纠正各客户端时钟漂移 */
 setInterval(function () {
-  try { if (BUY.active && inGame) updateSpikeHUD(); } catch (e) { }
-}, 200);
+  try { if (spikeIsAuthority() && buyPhaseLive()) broadcast({ t: "buySync", ms: buyRemain() * 1000 }, null); } catch (e) { }
+}, 1000);
 function spikeApplyRound(m) {
   SPIKE.round = m.round;
   SPIKE.blue = m.blue;
@@ -31590,7 +31596,7 @@ function spikeApplyRound(m) {
       if (ws2) ws2.ammo = WEAPONS[currentWeapon].magSize;
       try { updateGameWeaponModel(); } catch (e) { }
     }
-    startBuyPhase();
+    startBuyPhase(typeof m.buyMs === "number" ? m.buyMs : undefined);
     const st = weaponState[currentWeapon];
     if (st) st.ammo = getCurrentStats().magSize;
     updateCredits();
@@ -31609,7 +31615,7 @@ function spikeHostRound(n) {
   if (!spikeIsAuthority()) return;
   const blues = [...players.values()].filter((p) => p.team === "blue");
   const pick = blues.length ? blues[Math.floor(Math.random() * blues.length)].id : NET.myId;
-  const msg = { t: "spikeRound", round: n, blue: SPIKE.blue, red: SPIKE.red, carrier: pick };
+  const msg = { t: "spikeRound", round: n, blue: SPIKE.blue, red: SPIKE.red, carrier: pick, buyMs: BUY.dur * 1000 };
   broadcast(msg, null);
   spikeApplyRound(msg);
 }
@@ -32172,6 +32178,10 @@ function handleMessage(msg, fromConn) {
       break;
     case "teamFull":
       setTsTip("\u8BE5\u961F\u5DF2\u6EE1\uFF08" + TEAM_LIMIT + " \u4EBA\uFF09");
+      break;
+    case "buySync":
+      if (isHost || currentGameMode !== "spike") break;
+      if (typeof msg.ms === "number" && msg.ms > 0 && BUY.active) BUY.endAt = performance.now() + msg.ms;
       break;
     case "spikeRound":
       if (isHost || currentGameMode !== "spike") break;
@@ -32773,6 +32783,14 @@ var rightVec = new Vector3();
 var wishVec = new Vector3();
 var sprintingNow = false;
 function updatePlayer(dt) {
+  if (currentGameMode === "spike" && !localDead && buyPhaseLive() && BUY.spawn) {
+    var bx = player.pos.x - BUY.spawn[0], bz = player.pos.z - BUY.spawn[1];
+    var bd = Math.sqrt(bx * bx + bz * bz);
+    if (bd > 9.5) {
+      player.pos.x = BUY.spawn[0] + bx / bd * 9.5;
+      player.pos.z = BUY.spawn[1] + bz / bd * 9.5;
+    }
+  }
   if (blocked(player.pos.x, player.pos.y, player.pos.z, PLAYER_R, PLAYER_H)) {
     player.pos.y += 15 * dt;
     player.vel.set(0, 0, 0);
