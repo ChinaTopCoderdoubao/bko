@@ -513,10 +513,20 @@
   window.__bkoLogs=[];
   (function(){
     var ce=console.error, cw=console.warn;
-    function push(p,a){ try{ var t=p+Array.prototype.join.call(a,' '); window.__bkoLogs.push(t.slice(0,240)); if(window.__bkoLogs.length>10)window.__bkoLogs.shift(); }catch(e){} }
+    function push(p,args){
+      try{
+        var msg=(p+Array.prototype.join.call(args,' ')).slice(0,240);
+        var arr=window.__bkoLogs;
+        var m=arr.length?arr[arr.length-1].match(/^(.*?) \((\d+)\)$/):null;
+        if(m && msg.indexOf(m[1])===0){ arr[arr.length-1]=m[1]+" ("+(parseInt(m[2],10)+1)+")"; }
+        else { arr.push(msg); if(arr.length>12) arr.shift(); }
+      }catch(e){}
+    }
+    window.__bkoLog=push;
     console.error=function(){ push('E: ',arguments); return ce.apply(console,arguments); };
     console.warn=function(){ push('W: ',arguments); return cw.apply(console,arguments); };
   })();
+
   var boot=document.getElementById('bko-boot');
   var pct=document.getElementById('bkoPct');
   var box=document.getElementById('bko-err');
@@ -526,40 +536,25 @@
   if(holdFrom===null){
     document.addEventListener('DOMContentLoaded',function(){ if(holdFrom===null) holdFrom=performance.now(); });
   }
-  var HOLD=4600, TAIL=1800;
+  var HOLD=4600, TAIL=1800, GIVEUP=30000;
   var done=false, readyAt=0, lastMsg='', warned=false;
+
+  /* 载入阶段的错误仍然显示（此时卡住就没法自救了）；进入后静默，只记日志 */
+  function bootLive(){ return !!(boot && boot.parentNode && document.body.contains(boot)); }
   function show(msg){
-    try{
-      var arr=(window.__bkoLogs=window.__bkoLogs||[]);
-      var same=arr.length && arr[arr.length-1].indexOf(msg.replace(/ \(\d+\)$/,""))===0;
-      if(same){
-        var m=arr[arr.length-1].match(/ \((\d+)\)$/);
-        var n=(m?parseInt(m[1],10):1)+1;
-        arr[arr.length-1]=msg.replace(/ \(\d+\)$/,"")+" ("+n+")";
-      }else{
-        arr.push(msg);
-        if(arr.length>12) arr.shift();
-      }
-    }catch(e0){}
-    var live=(boot && boot.parentNode && document.body.contains(boot));
-    if(live && box){
-      box.style.display='block';
-      box.textContent=(window.__bkoLogs||[]).join("\n");
-      boot.classList.remove('done'); boot.style.opacity=1;
-      return;
-    }
-    try{
-      var el=ensureDiag();
-      el.textContent=(window.__bkoLogs||[]).join("\n");
-      el.style.display='block';
-    }catch(e1){}
+    try{ window.__bkoLog('[提示] ', [msg]); }catch(e){}
+    if(!bootLive() || !box) return;
+    box.style.display='block';
+    box.textContent=(window.__bkoLogs||[]).join('\n');
+    boot.classList.remove('done');
+    boot.style.opacity=1;
   }
   window.__bkoShow=show;
   window.addEventListener('error',function(e){
-    show('[错误] '+(e.message||'')+(e.filename?(' @ '+(e.filename.split('/').pop())+':'+e.lineno):''));
+    show((e.message||'')+(e.filename?(' @ '+(e.filename.split('/').pop())+':'+e.lineno):''));
   });
   window.addEventListener('unhandledrejection',function(e){
-    show('[错误] '+(e.reason&&e.reason.message?e.reason.message:String(e.reason)));
+    show(e.reason&&e.reason.message?e.reason.message:String(e.reason));
   });
 
   var glOK=false, glMsg='';
@@ -569,8 +564,31 @@
     glOK=!!gl;
   }catch(err){ glMsg=(err&&err.message)?err.message:String(err); }
   if(!glOK){
-    show('[致命] 这台电脑的浏览器无法创建 WebGL 上下文'+(glMsg?('：'+glMsg):'')+'。请到 浏览器设置 → 系统 → 打开“使用硬件加速(图形加速)”，完全退出浏览器后重开；或换最新版 Chrome / Edge。');
+    show('这台电脑的浏览器无法创建 WebGL 上下文'+(glMsg?('：'+glMsg):'')+'。请到 浏览器设置 → 系统 → 打开“使用硬件加速(图形加速)”，完全退出浏览器后重开；或换最新版 Chrome / Edge。');
   }
+
+  /* ---------- F3 自检面板 ---------- */
+  var diagEl=null;
+  function ensureDiag(){
+    if(diagEl) return diagEl;
+    diagEl=document.createElement('div');
+    diagEl.id='bko-diag';
+    diagEl.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99998;max-width:min(560px,92vw);max-height:44vh;overflow:auto;'+
+      'display:none;padding:10px 12px;border:1px solid #4a3a1f;border-radius:6px;background:rgba(10,8,4,.92);color:#f0c98a;'+
+      'font:11.5px/1.55 Consolas,ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 6px 24px rgba(0,0,0,.6)';
+    document.body.appendChild(diagEl);
+    return diagEl;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.code==='F3'){
+      e.preventDefault();
+      var el=ensureDiag();
+      if(el.style.display==='block'){ el.style.display='none'; return; }
+      var d=null; try{ d=window.__bkoDebug?window.__bkoDebug():null; }catch(err){}
+      el.textContent='[自检 F3]\n'+(d?JSON.stringify(d,null,1):'调试接口不可用')+'\n日志:\n'+((window.__bkoLogs||[]).join('\n')||'（无）');
+      el.style.display='block';
+    }
+  },true);
 
   if(pct) pct.textContent=" 0%";
   var iv=setInterval(function(){
@@ -588,7 +606,7 @@
       if(holdFrom===null){
         m='正在下载游戏文件 ' + Math.round(el/1000) + 's…（整包约 12MB，压缩传输约 4.4MB，网络慢时需要等待）';
       }else{
-        m='文件已就绪，正在初始化 3D 场景 ' + Math.round(el/1000) + 's…' + (window.__bkoStage?('['+window.__bkoStage+']'):'');
+        m='正在初始化 3D 场景 ' + Math.round(el/1000) + 's…';
       }
       if(m!==lastMsg){ lastMsg=m; tip.textContent=m; }
     }
@@ -597,57 +615,19 @@
       var need=Math.max(HOLD-(performance.now()-holdFrom), TAIL-(performance.now()-readyAt));
       if(need<=0 && glOK){ finish(); return; }
     }
-    if(el>30000 && !warned && !readyAt){
+    if(el>GIVEUP && !warned && !readyAt){
       warned=true;
-      show('[提示] 已等待 '+Math.round(el/1000)+' 秒。文档状态='+document.readyState+'，阶段='+(window.__bkoStage||'脚本尚未执行到初始化')+'，WebGL='+(glOK?'可用':'不可用'));
+      if(tip) tip.textContent='还在准备中（已 ' + Math.round(el/1000) + ' 秒）。如果一直停在这里，按 F3 查看自检信息。';
     }
   },120);
 
-  var diagEl=null;
-  function ensureDiag(){
-    if(diagEl) return diagEl;
-    diagEl=document.createElement('div');
-    diagEl.id='bko-diag';
-    diagEl.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99998;max-width:min(560px,92vw);max-height:44vh;overflow:auto;'+
-      'display:none;padding:10px 12px;border:1px solid #4a3a1f;border-radius:6px;background:rgba(10,8,4,.92);color:#f0c98a;'+
-      'font:11.5px/1.55 Consolas,ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 6px 24px rgba(0,0,0,.6)';
-    document.body.appendChild(diagEl);
-    return diagEl;
-  }
-  function showDiag(txt){
-    var el=ensureDiag();
-    el.textContent=txt;
-    el.style.display='block';
-  }
-  window.__bkoDiag=showDiag;
-  document.addEventListener('keydown',function(e){
-    if(e.code==='F3'){
-      e.preventDefault();
-      var el=ensureDiag();
-      if(el.style.display==='block'){ el.style.display='none'; return; }
-      var d=null; try{ d=window.__bkoDebug?window.__bkoDebug():null; }catch(err){}
-      showDiag('[自检 F3]\n'+(d?JSON.stringify(d,null,1):'调试接口不可用')+'\n日志:\n'+((window.__bkoLogs||[]).join('\n')||'（无）'));
-    }
-  },true);
   function finish(){
     done=true; clearInterval(iv);
     if(pct) pct.textContent=" 100%";
     if(boot){
       boot.classList.add('done');
       setTimeout(function(){ if(boot.parentNode) boot.remove(); },650);
-      setTimeout(checkBlack,3200);
     }
-  }
-  function checkBlack(){
-    try{
-      var d=window.__bkoDebug?window.__bkoDebug():null;
-      var bad=!d || d.frames<=0 || d.calls<=0 || d.err;
-      var logs=(window.__bkoLogs||[]).filter(function(x){return /shader|WebGL|Uncaught|is not|undefined/i.test(x);});
-      if(bad || logs.length){
-        showDiag('[自检] 进入后疑似没有渲染\n'+(d?JSON.stringify(d,null,1):'调试接口不可用')+
-          '\n关键日志:\n'+(logs.join('\n')||'（无）')+'\n\n按 F3 收起/展开');
-      }
-    }catch(e){}
   }
 })();
 </script>
