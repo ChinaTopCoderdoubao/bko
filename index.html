@@ -844,6 +844,7 @@
 <div id="pauseBox">
     <button class="mbtn" id="btnResume">继 续 作 战</button>
     <button class="mbtn" id="btnPauseLoadout" style="margin-top:10px;">修 改 武 器</button>
+    <button class="mbtn" id="btnQuitRoom" style="margin-top:10px;">离 开 房 间</button>
     <div class="hint">按 Esc 释放鼠标 · 点击按钮重新锁定</div>
   </div>
 
@@ -33469,7 +33470,7 @@ function hubRender(list) {
   sorted.forEach((r) => {
     const d = document.createElement("div");
     d.className = "room-item";
-    d.innerHTML = "<b>" + r.code + "</b><span>" + (r.players || 1) + " / 10 人</span>";
+    d.innerHTML = "<b>" + r.code + "</b><span>" + (r.name ? r.name + " · " : "") + (r.players || 1) + " / 10 人</span>";
     d.onclick = () => { const inp = document.getElementById("codeInput"); if (inp) inp.value = r.code; joinRoom(r.code); };
     box.appendChild(d);
   });
@@ -33484,8 +33485,8 @@ function hubRegister() {
   if (HUB.lastCode && HUB.lastCode !== NET.roomCode) hubUnregisterCode(HUB.lastCode);
   HUB.lastCode = NET.roomCode;
   const n = Math.max(1, players.size || 1);
-  if (HUB.isHub) { HUB.rooms[NET.roomCode] = { code: NET.roomCode, players: n, ts: Date.now() }; hubPublish(); }
-  else if (HUB.conn && HUB.conn.open) hubSend(HUB.conn, { t: "reg", code: NET.roomCode, players: n });
+  if (HUB.isHub) { HUB.rooms[NET.roomCode] = { code: NET.roomCode, players: n, name: myName, ts: Date.now() }; hubPublish(); }
+  else if (HUB.conn && HUB.conn.open) hubSend(HUB.conn, { t: "reg", code: NET.roomCode, players: n, name: myName });
 }
 function hubUnregisterCode(code) {
   if (!code) return;
@@ -33529,7 +33530,7 @@ function hubStart() {
       c.on("data", (m) => {
         if (!m) return;
         if (m.t === "ask") hubSend(c, { t: "rooms", rooms: hubList() });
-        else if (m.t === "reg" && m.code) { HUB.rooms[m.code] = { code: m.code, players: m.players || 1, ts: Date.now() }; hubPublish(); }
+        else if (m.t === "reg" && m.code) { HUB.rooms[m.code] = { code: m.code, players: m.players || 1, name: m.name || "", ts: Date.now() }; hubPublish(); }
         else if (m.t === "unreg" && m.code) { delete HUB.rooms[m.code]; hubPublish(); }
       });
       c.on("close", () => { HUB.conns.delete(c); });
@@ -33544,6 +33545,7 @@ function hubStart() {
   p.on("disconnected", () => { try { p.reconnect(); } catch (e) {} });
 }
 setInterval(() => { if (NET.mode === "host") hubRegister(); if (HUB.isHub) hubPublish(); }, 8000);
+window.addEventListener("pagehide", function () { try { hubUnregister(); } catch (e) { } });
 setTimeout(hubStart, 1200);
 document.getElementById("btnHost").addEventListener("click", () => {
   createRoom();
@@ -33575,6 +33577,18 @@ document.getElementById("btnStart").addEventListener("click", () => {
   }
 });
 document.getElementById("btnResume").addEventListener("click", () => lockPointer());
+function quitRoom() {
+  try { hubUnregister(); } catch (e) { }
+  try { if (NET.hostConn) NET.hostConn.close(); } catch (e) { }
+  try { NET.conns.forEach((c) => { try { c.close(); } catch (e) { } }); NET.conns.clear(); } catch (e) { }
+  try { if (NET.peer) NET.peer.destroy(); } catch (e) { }
+  NET.peer = null;
+  NET.roomCode = "";
+  NET.myId = "";
+  if (document.exitPointerLock) document.exitPointerLock();
+  onDisconnect();
+}
+document.getElementById("btnQuitRoom").addEventListener("click", () => quitRoom());
 renderer.domElement.addEventListener("click", () => {
   if (inGame && document.pointerLockElement !== renderer.domElement && !loadoutUI.classList.contains("on")) lockPointer();
 });
