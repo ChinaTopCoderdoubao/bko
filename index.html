@@ -32758,7 +32758,7 @@ function updateScoreboard() {
     });
     let html = "";
     for (const p of sortedList) {
-      const hex = TEAM_COLORS[p.team].css;
+      const hex = (TEAM_COLORS[p.team] || getPlayerColorData(p) || TEAM_COLORS.blue).css;
       const me = p.id === NET.myId ? ' class="me"' : "";
       html += `<tr${me}><td><span class="dot" style="background:${hex};color:${hex}"></span>${escapeHtml(p.name)}</td><td class="r">${p.kills}</td><td class="r">${p.deaths}</td></tr>`;
     }
@@ -33371,6 +33371,9 @@ function startGame() {
   if ((audioCtx == null ? void 0 : audioCtx.state) === "suspended") audioCtx.resume();
   inGame = true;
   paused = false;
+  ui.overlay.classList.add("hide");
+  ui.hud.classList.add("on");
+  ui.crosshair.classList.add("on");
   localDead = false;
   respawnTimer = 0;
   for (const key in WEAPONS) {
@@ -33403,10 +33406,7 @@ function startGame() {
     }
   }
   ui.roomTagText.textContent = NET.roomCode;
-  ui.overlay.classList.add("hide");
   ui.overlay.classList.remove("paused");
-  ui.hud.classList.add("on");
-  ui.crosshair.classList.add("on");
   ui.respawnInfo.classList.add("hidden");
   setStatus("");
   lockPointer();
