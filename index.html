@@ -33575,6 +33575,17 @@ window.__bkoDebug=function(){
     d.ver=(renderer.capabilities&&renderer.capabilities.isWebGL2)?"webgl2":"webgl1";
     try{var ext=gl.getExtension("WEBGL_debug_renderer_info"); d.gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);}catch(e2){d.gpu=String(gl.getParameter(gl.RENDERER));}
     d.size=[renderer.domElement.width,renderer.domElement.height];
+    d.cam=[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)];
+    d.camRot=[+camera.rotation.x.toFixed(2),+camera.rotation.y.toFixed(2),+camera.rotation.z.toFixed(2)];
+    d.sceneKids=scene.children.length;
+    d.inGame=(typeof inGame!=="undefined")?inGame:null;
+    d.paused=(typeof paused!=="undefined")?paused:null;
+    d.dead=(typeof localDead!=="undefined")?localDead:null;
+    d.pos=[+player.pos.x.toFixed(2),+player.pos.y.toFixed(2),+player.pos.z.toFixed(2)];
+    d.hp=(typeof player!=="undefined")?player.health:null;
+    d.overlay=(function(){var o=document.getElementById("overlay");if(!o)return "none";var st=getComputedStyle(o);return st.display+"/op="+st.opacity;})();
+    d.hud=(function(){var h=document.getElementById("hud");if(!h)return "none";var st=getComputedStyle(h);return st.display+"/op="+st.opacity;})();
+    d.pixel=(function(){try{renderer.render(scene,camera);var gl=renderer.getContext();var px=new Uint8Array(4);gl.readPixels(Math.floor(gl.drawingBufferWidth/2),Math.floor(gl.drawingBufferHeight/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return [px[0],px[1],px[2],px[3]];}catch(e3){return String(e3.message||e3);}})();
   }catch(e){ d.err=String((e&&e.message)||e); }
   return d;
 };
