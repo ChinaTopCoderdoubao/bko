@@ -658,6 +658,10 @@
   <div class="sub" id="menuSub">Select Your Mode</div>
 
   <div id="menu-main">
+    <div class="menu-row" style="justify-content:center;">
+      <input id="nameInput" type="text" maxlength="12" placeholder="玩家名（点此修改）" autocomplete="off" spellcheck="false"
+        style="width:230px;padding:10px 14px;background:rgba(10,16,24,.78);border:1px solid rgba(120,190,255,.45);color:#dbe9ff;font-size:14px;letter-spacing:1px;text-align:center;outline:none;border-radius:2px;font-family:inherit;" />
+    </div>
     <div id="mode-selector">
       <div class="mode-opt active" data-mode="tdm">组队模式</div>
       <div class="mode-opt" data-mode="ffa">普通模式</div>
@@ -31650,7 +31654,31 @@ var ICE_CONFIG = {
 };
 var NET = { mode: null, peer: null, myId: "", roomCode: "", conns: /* @__PURE__ */ new Map(), hostConn: null };
 var players = /* @__PURE__ */ new Map();
-var myName = "Operator-" + Math.floor(Math.random() * 90 + 10);
+var myName = (function () {
+  try {
+    var v = localStorage.getItem("bko_name");
+    if (v && v.trim()) return v.trim().slice(0, 12);
+  } catch (e) { }
+  return "Operator-" + Math.floor(Math.random() * 90 + 10);
+})();
+function applyName(v) {
+  v = (v || "").trim().slice(0, 12);
+  if (!v) v = myName;
+  myName = v;
+  try { localStorage.setItem("bko_name", v); } catch (e) { }
+  return v;
+}
+function initNameInput() {
+  var el = document.getElementById("nameInput");
+  if (!el) return;
+  el.value = myName;
+  var commit = function () { el.value = applyName(el.value); };
+  el.addEventListener("change", commit);
+  el.addEventListener("blur", commit);
+  el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); commit(); el.blur(); } });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initNameInput);
+else initNameInput();
 var pendingPeer = null;
 var pendingTimeout = null;
 function cleanupPending() {
