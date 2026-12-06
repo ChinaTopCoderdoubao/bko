@@ -30382,23 +30382,7 @@ function addGunAttachments(group, wId, atts) {
   const MZ = cfg.muzzle[2], MY = cfg.muzzle[1];
   const OPT_Z = cfg.optic[2];
   let OPT_Y = cfg.optic[1];
-  try {
-    /* 模型自带的机械瞄具/旧镜筒：底面贴在导轨线上、体积又很小的零件，开镜时最挡视线，直接隐藏 */
-    const railY0 = cfg.optic[1];
-    group.updateWorldMatrix(true, true);
-    const invM = new Matrix4().copy(group.matrixWorld).invert();
-    const killList = [];
-    group.traverse((o) => {
-      if (!o.isMesh || !o.visible) return;
-      const mm = new Matrix4();
-      o.updateWorldMatrix(true, false);
-      mm.multiplyMatrices(invM, o.matrixWorld);
-      const b = new Box3().setFromObject(o).applyMatrix4(mm);
-      const sz = b.getSize(new Vector3());
-      if (b.min.y > railY0 - 5e-3 && sz.y < 0.09 && sz.x < 0.13 && sz.z < 0.35) killList.push(o);
-    });
-    killList.forEach((o) => { o.visible = false; });
-  } catch (e) { }
+
   if (atts.barrel === "suppressor") {
     const sp = new Mesh(new CylinderGeometry(0.0235, 0.0235, 0.185, 16), mDark);
     sp.rotation.x = Math.PI / 2;
@@ -30664,6 +30648,43 @@ window.__bkoGunParts = function () {
     return { box: { lo: all.min.toArray().map(n => +n.toFixed(3)), hi: all.max.toArray().map(n => +n.toFixed(3)) }, parts };
   } catch (e) { return { err: String(e) }; }
 };
+function clipModelAbove(model, clipY) {
+  /* 高于导轨平面的部分（模型自带的机械瞄具、旧镜筒）整块删掉，剩下的压平，保证没有东西伸到瞄具上方 */
+  model.updateMatrixWorld(true);
+  const v = new Vector3();
+  let removed = 0, clamped = 0, touched = 0;
+  model.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    const g = o.geometry, pos = g.attributes.position;
+    if (!pos) return;
+    const m = o.matrixWorld;
+    const inv = new Matrix4().copy(m).invert();
+    const idx = g.index;
+    const count = idx ? idx.count : pos.count;
+    const keep = [];
+    for (let t = 0; t + 2 < count; t += 3) {
+      const ia = idx ? idx.getX(t) : t, ib = idx ? idx.getX(t + 1) : t + 1, ic = idx ? idx.getX(t + 2) : t + 2;
+      const ya = v.fromBufferAttribute(pos, ia).applyMatrix4(m).y;
+      const yb = v.fromBufferAttribute(pos, ib).applyMatrix4(m).y;
+      const yc = v.fromBufferAttribute(pos, ic).applyMatrix4(m).y;
+      if (ya > clipY && yb > clipY && yc > clipY) { removed++; continue; }
+      keep.push(ia, ib, ic);
+    }
+    if (!keep.length) { o.visible = false; return; }
+    if (keep.length < count) { g.setIndex(keep); touched++; }
+    for (let i2 = 0; i2 < pos.count; i2++) {
+      v.fromBufferAttribute(pos, i2).applyMatrix4(m);
+      if (v.y > clipY) {
+        v.y = clipY;
+        v.applyMatrix4(inv);
+        pos.setXYZ(i2, v.x, v.y, v.z);
+        clamped++;
+      }
+    }
+    if (clamped) { pos.needsUpdate = true; g.computeBoundingSphere(); g.needsUpdate = true; }
+  });
+  if (typeof console !== "undefined") console.log("[bko] clip " + clipY.toFixed(4) + " tris-" + removed + " verts~" + clamped + " meshes " + touched);
+}
 function prepGunModel(model, wId) {
   try { hideBakedSights(model); } catch (e) { }
   model.traverse((o) => {
@@ -30730,6 +30751,7 @@ function loadGunProto(wId) {
   return new Promise((resolve) => {
     gltfLoader.load(GUN_DATA[wId], (gltf) => {
       const model = gltf.scene;
+      try { clipModelAbove(model, cfg.optic[1] + cfg.grip[1] + 0.0015); } catch (e) { }
       prepGunModel(model, wId);
       model.rotation.y = Math.PI;
       model.position.set(0, -cfg.grip[1], cfg.grip[2]);
@@ -31468,8 +31490,10 @@ function endIntro() {
     if (fade) fade.classList.remove("on");
   }, 300);
 }
+var MATCH = { started: false };
 function startMatchAsHost() {
   if (NET.mode !== "host") return;
+  MATCH.started = true;
   broadcast({ t: "begin" }, null);
   playIntro();
 }
@@ -32251,7 +32275,7 @@ function handleMessage(msg, fromConn) {
         }
         broadcast({ t: "state", id, pos: pdata.pos, yaw: pdata.yaw, pitch: pdata.pitch, hp: pdata.hp, alive: pdata.alive, team: pdata.team, name: pdata.name, crouch: pdata.crouch, aiming: pdata.aiming, firing: pdata.firing }, id);
       }
-      fromConn.send({ t: "welcome", youId: id, roomCode: NET.roomCode, mapId: currentMapId, mapSeed: currentMapSeed, gameMode: currentGameMode, players: [...players.values()].map((p) => ({ ...p })) });
+      fromConn.send({ t: "welcome", youId: id, roomCode: NET.roomCode, mapId: currentMapId, mapSeed: currentMapSeed, gameMode: currentGameMode, started: !!MATCH.started, players: [...players.values()].map((p) => ({ ...p })) });
       updateHUD();
       updateScoreboard();
       break;
@@ -32279,7 +32303,15 @@ function handleMessage(msg, fromConn) {
       ui.roomTagText.textContent = NET.roomCode;
       ui.hud.classList.remove("on");
       ui.crosshair.classList.remove("on");
-      openTeamSelect();
+      if (msg.started) {
+        /* 房主已经开打了：不再停在选队界面等 begin，直接进入对局 */
+        MATCH.started = true;
+        closeTeamSelect();
+        playIntro();
+        setStatus("");
+      } else {
+        openTeamSelect();
+      }
       break;
     case "join":
       if (players.has(msg.player.id)) break;
@@ -32384,6 +32416,15 @@ function handleMessage(msg, fromConn) {
     case "team":
       if (!isHost) break;
       if (assignTeam(msg.id, msg.team)) broadcastRoster();
+      if (MATCH.started) {
+        const lateConn = NET.conns.get(msg.id);
+        if (lateConn && lateConn.open) {
+          try {
+            lateConn.send({ t: "begin" });
+          } catch (e) {
+          }
+        }
+      }
       else {
         const tc = NET.conns.get(msg.id);
         if (tc && tc.open) {
@@ -32448,6 +32489,8 @@ function handleMessage(msg, fromConn) {
       break;
     case "begin":
       if (isHost) break;
+      MATCH.started = true;
+      if (TS.open) closeTeamSelect();
       playIntro();
       break;
   }
@@ -33864,7 +33907,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r24",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r26",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
