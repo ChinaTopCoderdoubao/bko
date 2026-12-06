@@ -707,6 +707,58 @@
 <div id="spikeEnd"><div class="se-t" id="seTitle">进攻方胜利</div><div class="se-s" id="seSub"></div></div>
 <div id="spikeFlash"></div>
 
+<style id="killfx-style">
+#killfeed{position:fixed;right:26px;top:58px;z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
+.kf{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 14px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(4,8,14,0) 0%,rgba(4,8,14,.55) 26%,rgba(4,8,14,.72) 100%);
+  animation:kfIn .2s cubic-bezier(.2,.9,.3,1) both;transition:opacity .7s ease;opacity:1}
+.kf.fade{opacity:0}
+.kf.mine{background:linear-gradient(90deg,rgba(120,12,12,0) 0%,rgba(120,16,16,.5) 26%,rgba(150,20,20,.72) 100%);
+  box-shadow:inset -2px 0 0 #ff3b30,0 0 18px rgba(255,40,30,.16)}
+.kf.dead{box-shadow:inset -2px 0 0 rgba(255,255,255,.5)}
+.kf .nm{font:600 13px/1.1 "Rajdhani","Segoe UI",system-ui,sans-serif;letter-spacing:.03em;
+  max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.95)}
+.kf .wp{display:inline-flex;align-items:center;height:14px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
+.kf .hs{display:inline-flex;align-items:center;height:12px}
+@keyframes kfIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}
+
+#kfx{position:fixed;inset:0;z-index:34;pointer-events:none;opacity:0}
+#kfx.on{opacity:1}
+#kfx i{position:absolute;left:50%;top:50%;width:2.5px;height:15px;background:#ff3b30;border-radius:1px;
+  box-shadow:0 0 10px rgba(255,59,48,.95),0 0 22px rgba(255,59,48,.6);
+  transform-origin:50% 0;opacity:0}
+#kfx.on i{animation:kfxBar .3s cubic-bezier(.1,.9,.2,1) both}
+#kfx i:nth-child(1){transform:rotate(45deg) translateY(9px)}
+#kfx i:nth-child(2){transform:rotate(135deg) translateY(9px);animation-delay:.02s}
+#kfx i:nth-child(3){transform:rotate(225deg) translateY(9px);animation-delay:.01s}
+#kfx i:nth-child(4){transform:rotate(315deg) translateY(9px);animation-delay:.03s}
+@keyframes kfxBar{0%{opacity:0;height:4px}18%{opacity:1;height:16px}100%{opacity:0;height:22px}}
+#kfx b{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  border:2px solid rgba(255,59,48,.9);opacity:0}
+#kfx.on b{animation:kfxRing .38s ease-out both}
+@keyframes kfxRing{0%{opacity:.95;transform:scale(.25)}100%{opacity:0;transform:scale(3.2)}}
+
+#multiKill{position:fixed;left:50%;top:22%;z-index:36;pointer-events:none;opacity:0;white-space:nowrap;
+  font:900 clamp(26px,4.2vw,54px)/1 "Rajdhani","Segoe UI",system-ui,sans-serif;font-style:italic;
+  letter-spacing:.05em;color:#fff;transform:translate(-50%,-50%) skewX(-9deg) scale(1);
+  text-shadow:0 0 8px rgba(255,30,20,.9),0 0 30px rgba(255,30,20,.55),0 3px 0 rgba(0,0,0,.55)}
+#multiKill::after{content:'';position:absolute;left:-8%;right:-8%;top:56%;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(255,59,48,.85),transparent)}
+#multiKill.on{animation:mkIn 1.6s cubic-bezier(.15,.85,.2,1) both}
+@keyframes mkIn{0%{opacity:0;transform:translate(-50%,-50%) skewX(-9deg) scale(.66)}
+  10%{opacity:1;transform:translate(-50%,-50%) skewX(-9deg) scale(1.1)}
+  18%{transform:translate(-50%,-50%) skewX(-9deg) scale(1)}
+  76%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-50%) skewX(-9deg) scale(1.03)}}
+#hitmarker.show.kill{transform:translate(-50%,-50%) scale(1.55)}
+#hitmarker.show.kill::before,#hitmarker.show.kill::after{width:15px;height:2.6px;background:#ff3b30;
+  box-shadow:0 0 10px #ff3b30,0 0 20px rgba(255,40,30,.85)}
+</style>
+
+<div id="killfeed"></div>
+<div id="kfx"><i></i><i></i><i></i><i></i><b></b></div>
+<div id="multiKill"></div>
+
 <div id="crosshair">
   <div class="ch" id="ch-t"></div><div class="ch" id="ch-b"></div>
   <div class="ch" id="ch-l"></div><div class="ch" id="ch-r"></div>
@@ -30137,20 +30189,32 @@ function playHurt() {
   o.start(t);
   o.stop(t + 0.32);
 }
-function playKill() {
+function playKill(isHead) {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  [880, 1320].forEach((f, i) => {
+  /* 低频冲击：给击杀一个落地的顿感 */
+  const th = audioCtx.createOscillator(), tg = audioCtx.createGain();
+  th.type = "sine";
+  th.frequency.setValueAtTime(isHead ? 190 : 150, t);
+  th.frequency.exponentialRampToValueAtTime(52, t + 0.24);
+  tg.gain.setValueAtTime(0.2, t);
+  tg.gain.exponentialRampToValueAtTime(1e-3, t + 0.3);
+  th.connect(tg);
+  tg.connect(masterGain);
+  th.start(t);
+  th.stop(t + 0.32);
+  /* 金属确认音：爆头更高更脆 */
+  [isHead ? 1760 : 1180, isHead ? 2640 : 1760].forEach((f, i) => {
     const o = audioCtx.createOscillator();
     o.type = "triangle";
     o.frequency.value = f;
     const g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.11, t + i * 0.07);
-    g.gain.exponentialRampToValueAtTime(1e-3, t + i * 0.07 + 0.16);
+    g.gain.setValueAtTime(isHead ? 0.13 : 0.1, t + 0.02 + i * 0.055);
+    g.gain.exponentialRampToValueAtTime(1e-3, t + 0.02 + i * 0.055 + 0.2);
     o.connect(g);
     g.connect(masterGain);
-    o.start(t + i * 0.07);
-    o.stop(t + i * 0.07 + 0.18);
+    o.start(t + 0.02 + i * 0.055);
+    o.stop(t + 0.02 + i * 0.055 + 0.22);
   });
 }
 function playBuy() {
@@ -32188,7 +32252,7 @@ function addLocalPlayer(id) {
   const team = currentGameMode === "tdm" || currentGameMode === "spike" ? "blue" : "ffa";
   players.set(id, { id, name: myName, team, hp: 100, alive: true, pos: [player.pos.x, player.pos.y, player.pos.z], yaw, pitch, crouch: 0, aiming: false, firing: false, kills: 0, deaths: 0 });
 }
-function localDied(who, killer) {
+function localDied(who, killer, wId, hsFlag) {
   const p = players.get(who);
   if (p) {
     p.alive = false;
@@ -32198,6 +32262,7 @@ function localDied(who, killer) {
     const k = players.get(killer);
     if (k) k.kills++;
   }
+  addKillFeed(killer, who, wId, hsFlag);
   if (who === NET.myId) {
     localDead = true;
     respawnTimer = 3;
@@ -32207,8 +32272,9 @@ function localDied(who, killer) {
   }
   const av = avatars.get(who);
   if (av) av.playDeath();
-  if (killer === NET.myId) {
-    playKill();
+  if (killer === NET.myId && killer !== who) {
+    playKill(hsFlag);
+    killFx(hsFlag);
     try {
       credits = Math.min(9e3, credits + 200);
       updateCredits();
@@ -32240,8 +32306,10 @@ function localSpawn(id, posArr) {
   }
   updateHUD();
 }
-function damageLocal(amount, attackerId) {
+var lastHitInfo = null;
+function damageLocal(amount, attackerId, info) {
   if (localDead || !inGame) return;
+  lastHitInfo = info || lastHitInfo;
   player.health -= amount;
   damageFlash = 1;
   ui.damage.style.opacity = "1";
@@ -32251,8 +32319,9 @@ function damageLocal(amount, attackerId) {
   updateHUD();
   if (player.health <= 0) {
     player.health = 0;
-    netSend({ t: "died", who: NET.myId, killer: attackerId });
-    localDied(NET.myId, attackerId);
+    const hw = (lastHitInfo && lastHitInfo.w) || currentWeapon, hh = (lastHitInfo && lastHitInfo.hs) || 0;
+    netSend({ t: "died", who: NET.myId, killer: attackerId, w: hw, hs: hh });
+    localDied(NET.myId, attackerId, hw, hh);
   }
 }
 var dmgDirTimer = 0;
@@ -32428,12 +32497,12 @@ function handleMessage(msg, fromConn) {
         const atkP = players.get(msg.atk);
         const srcPos = atkP ? new Vector3(...atkP.pos) : new Vector3(...msg.at);
         showDamageDirection(srcPos);
-        damageLocal(msg.dmg, msg.atk);
+        damageLocal(msg.dmg, msg.atk, msg);
       }
       if (isHost) broadcast(msg, senderId);
       break;
     case "died":
-      localDied(msg.who, msg.killer);
+      localDied(msg.who, msg.killer, msg.w, msg.hs);
       if (isHost) broadcast(msg, senderId);
       break;
     case "spawn":
@@ -32998,6 +33067,71 @@ function sendChat() {
   });
   els.input.addEventListener("keyup", function (e) { e.stopPropagation(); });
 })();
+/* ===== 击杀提示 + 击杀特效 ===== */
+var KF_ICON = {
+  rifle: '<svg width="42" height="14" viewBox="0 0 42 14"><g fill="currentColor"><path d="M2.2 5.3h7.2v2.5H2.2z"/><path d="M9.4 4.5h16.2v4H9.4z"/><path d="M25.6 5.5h14.2v2.1H25.6z"/><path d="M15.6 8.5h4.4l1.5 5.5h-4.7z"/><path d="M21.7 8.5h4.1v3h-4.1z"/></g></svg>',
+  smg: '<svg width="40" height="14" viewBox="0 0 40 14"><g fill="currentColor"><path d="M3.4 5.4h6.4v2.2H3.4z"/><path d="M9.8 4.6h11.4v4H9.8z"/><path d="M21.2 5.6h10.6v2H21.2z"/><path d="M13.2 8.6h4l.8 5.4h-4.3z"/><path d="M18.4 8.6h3.6v2.8h-3.6z"/></g></svg>',
+  sniper: '<svg width="46" height="14" viewBox="0 0 46 14"><g fill="currentColor"><path d="M2 5.4h6v2.4H2z"/><path d="M8 4.6h12v3.9H8z"/><path d="M20 5.6h23v2H20z"/><path d="M12.6 1.8h6.6v1.7h-6.6z"/><path d="M13.4 3.5h5v.9h-5z"/><path d="M14.6 8.5h3.6l.7 4.2h-4z"/></g></svg>',
+  pistol: '<svg width="30" height="14" viewBox="0 0 30 14"><g fill="currentColor"><path d="M6.6 4.7h14.6v2.9H6.6z"/><path d="M21.2 5.4h6.6v1.9h-6.6z"/><path d="M9.2 7.6h4.6v5.6H9.2z"/></g></svg>',
+  melee: '<svg width="26" height="14" viewBox="0 0 26 14"><g fill="currentColor"><path d="M2 7.2h4.4v1.6H2z"/><path d="M6.4 5.6h3v4.8h-3z"/><path d="M9.4 6.6L22 4.4v5.2L9.4 7.4z"/></g></svg>'
+};
+var KF_HEAD = '<svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="#ff3b30"/><circle cx="4.6" cy="4.9" r="1.05" fill="#0a0f16"/><circle cx="7.4" cy="4.9" r="1.05" fill="#0a0f16"/><path d="M5.2 8.1h1.6v2.1H5.2z" fill="#0a0f16"/></svg>';
+function kfCatOf(wId) {
+  const w = WEAPONS[wId];
+  return w && w.cat ? w.cat : "rifle";
+}
+function kfColor(team, id) {
+  if (id && id === NET.myId) return "#ff5f57";
+  if (team === "blue") return "#63b3ed";
+  if (team === "red") return "#ff7a7a";
+  return "#e8eef7";
+}
+function addKillFeed(killerId, victimId, wId, hs) {
+  const wrap = document.getElementById("killfeed");
+  if (!wrap) return;
+  const kp = killerId ? players.get(killerId) : null;
+  const vp = victimId ? players.get(victimId) : null;
+  const row = document.createElement("div");
+  row.className = "kf" + (killerId && killerId === NET.myId ? " mine" : "") + (victimId && victimId === NET.myId ? " dead" : "");
+  const cat = kfCatOf(wId);
+  row.innerHTML =
+    '<span class="nm" style="color:' + kfColor(kp && kp.team, killerId) + '">' + escapeHtml(kp ? kp.name : "环境") + '</span>' +
+    '<span class="wp" style="color:' + (killerId && killerId === NET.myId ? "#ff5f57" : "#dfe7f2") + '">' + (KF_ICON[cat] || KF_ICON.rifle) + '</span>' +
+    (hs ? '<span class="hs">' + KF_HEAD + '</span>' : "") +
+    '<span class="nm" style="color:' + kfColor(vp && vp.team, victimId) + '">' + escapeHtml(vp ? vp.name : "玩家") + '</span>';
+  wrap.appendChild(row);
+  while (wrap.children.length > 5) wrap.removeChild(wrap.firstChild);
+  setTimeout(function () { row.classList.add("fade"); }, 6500);
+  setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 7300);
+}
+var mkCount = 0, mkTimer = 0;
+var MK_LABEL = { 2: "DOUBLE KILL", 3: "TRIPLE KILL", 4: "QUAD KILL" };
+function killFx(isHead) {
+  const fx = document.getElementById("kfx");
+  if (fx) {
+    fx.classList.remove("on");
+    void fx.offsetWidth;
+    fx.classList.add("on");
+    setTimeout(function () { fx.classList.remove("on"); }, 320);
+  }
+  if (ui.hitmarker) ui.hitmarker.classList.add("kill");
+  mkCount++;
+  mkTimer = 4.5;
+  let label = "";
+  if (mkCount >= 5) label = "ACE";
+  else if (MK_LABEL[mkCount]) label = MK_LABEL[mkCount];
+  if (label) {
+    const el = document.getElementById("multiKill");
+    if (el) {
+      el.textContent = label + (mkCount >= 5 ? "  ·  全歼" : "");
+      el.classList.remove("on");
+      void el.offsetWidth;
+      el.classList.add("on");
+      setTimeout(function () { el.classList.remove("on"); }, 1700);
+    }
+  }
+  if (isHead && ui.hitmarker) ui.hitmarker.style.filter = "drop-shadow(0 0 6px #ff3b30)";
+}
 function setStatus(text) {
   ui.status.textContent = text || "";
 }
@@ -33366,7 +33500,7 @@ function shoot() {
         } else {
           dmg = Math.round(stats.damage + Math.random() * 10 - 5);
         }
-        netSend({ t: "hit", target: ownerId, dmg, atk: NET.myId, at: [h.point.x, h.point.y, h.point.z] });
+        netSend({ t: "hit", target: ownerId, dmg, atk: NET.myId, at: [h.point.x, h.point.y, h.point.z], w: currentWeapon, hs: isHead ? 1 : 0 });
         showHitmarker();
         playHit();
         spawnBlood(h.point, n);
@@ -33596,8 +33730,9 @@ function animate() {
   updateDecals(dt);
   if (hitmarkerTimer > 0) {
     hitmarkerTimer -= dt;
-    if (hitmarkerTimer <= 0) ui.hitmarker.classList.remove("show");
+    if (hitmarkerTimer <= 0) { ui.hitmarker.classList.remove("show"); ui.hitmarker.classList.remove("kill"); ui.hitmarker.style.filter = ""; }
   }
+  if (mkTimer > 0) { mkTimer -= dt; if (mkTimer <= 0) { mkTimer = 0; mkCount = 0; } }
   if (damageFlash > 0) {
     damageFlash -= dt * 2.2;
     if (damageFlash <= 0) {
@@ -33977,7 +34112,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r31",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r32",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
