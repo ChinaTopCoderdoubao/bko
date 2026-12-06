@@ -31719,6 +31719,10 @@ function buyPhaseLive() {
 setInterval(function () {
   try {
     if (inGame) updateSpikeHUD();
+    if (inGame && currentGameMode === "spike" && shopIsOpen()) {
+      updateShopClock();
+      if (!buyPhaseLive()) closeShop();
+    }
     if (inGame && window.__bkoShopBuy && loadoutUI.classList.contains("on") && !buyPhaseLive()) {
       window.__bkoShopBuy = false;
       closeLoadout();
@@ -32595,6 +32599,18 @@ function updateCredits() {
 function shopIsOpen() {
   const el = document.getElementById("shopUI");
   return !!(el && el.classList.contains("on"));
+}
+/* 商店界面里的购买倒计时：每 200ms 刷一次，不再只在打开那一刻写死 */
+function updateShopClock() {
+  const r = document.getElementById("shRound");
+  if (!r) return;
+  if (currentGameMode === "spike") {
+    r.textContent = buyPhaseLive()
+      ? "购买阶段 " + Math.ceil(buyRemain()) + "s"
+      : "第 " + SPIKE.round + " 回合";
+  } else {
+    r.textContent = "自由购买";
+  }
 }
 var shopSel = null;
 var shopThumbs = {};
@@ -33804,7 +33820,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r19",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r20",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
