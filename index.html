@@ -30383,29 +30383,21 @@ function addGunAttachments(group, wId, atts) {
   const OPT_Z = cfg.optic[2];
   let OPT_Y = cfg.optic[1];
   try {
-    let meshes = group.userData.__gunMeshes;
-    if (!meshes) {
-      meshes = [];
-      group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-      group.userData.__gunMeshes = meshes;
-    }
-    if (meshes.length) {
-      const bb = new Box3(), v = new Vector3();
-      meshes.forEach((o) => bb.expandByObject(o));
-      const topY = bb.max.y;
-      if (isFinite(topY) && topY > 0.02) {
-        /* 顶面 3cm 以内、三向都小于 5cm 的零件，基本就是模型自带的准星/照门/旧镜筒 */
-        meshes.forEach((o) => {
-          const b2 = new Box3().setFromObject(o), sz = b2.getSize(v);
-          if (sz.x < 0.05 && sz.y < 0.05 && sz.z < 0.05 && b2.min.y > topY - 0.03) o.visible = false;
-        });
-        /* 隐藏后再量一次真正的导轨顶面 */
-        const bb2 = new Box3();
-        meshes.forEach((o) => { if (o.visible) bb2.expandByObject(o); });
-        const railY = isFinite(bb2.max.y) ? bb2.max.y : topY;
-        OPT_Y = Math.max(cfg.optic[1], railY);
-      }
-    }
+    /* 模型自带的机械瞄具/旧镜筒：底面贴在导轨线上、体积又很小的零件，开镜时最挡视线，直接隐藏 */
+    const railY0 = cfg.optic[1];
+    group.updateWorldMatrix(true, true);
+    const invM = new Matrix4().copy(group.matrixWorld).invert();
+    const killList = [];
+    group.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      const mm = new Matrix4();
+      o.updateWorldMatrix(true, false);
+      mm.multiplyMatrices(invM, o.matrixWorld);
+      const b = new Box3().setFromObject(o).applyMatrix4(mm);
+      const sz = b.getSize(new Vector3());
+      if (b.min.y > railY0 - 5e-3 && sz.y < 0.09 && sz.x < 0.13 && sz.z < 0.35) killList.push(o);
+    });
+    killList.forEach((o) => { o.visible = false; });
   } catch (e) { }
   if (atts.barrel === "suppressor") {
     const sp = new Mesh(new CylinderGeometry(0.0235, 0.0235, 0.185, 16), mDark);
@@ -33872,7 +33864,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r23",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r24",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
