@@ -709,13 +709,12 @@
 
 <style id="killfx-style">
 #killfeed{position:fixed;right:26px;top:58px;z-index:35;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
-.kf{display:flex;align-items:center;gap:8px;padding:5px 11px 5px 15px;border-radius:2px;
-  background:linear-gradient(90deg,rgba(4,8,14,0) 0%,rgba(4,8,14,.55) 26%,rgba(4,8,14,.72) 100%);
-  animation:kfIn .2s cubic-bezier(.2,.9,.3,1) both;transition:opacity .7s ease;opacity:1}
+.kf{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:2px;
+  background:rgba(0,0,0,.62);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);
+  animation:kfIn .16s ease-out both;transition:opacity .7s ease;opacity:1}
 .kf.fade{opacity:0}
-.kf.mine{background:linear-gradient(90deg,rgba(120,12,12,0) 0%,rgba(120,16,16,.5) 26%,rgba(150,20,20,.72) 100%);
-  box-shadow:inset -2px 0 0 #ff3b30,0 0 18px rgba(255,40,30,.16)}
-.kf.dead{box-shadow:inset -2px 0 0 rgba(255,255,255,.5)}
+.kf.mine{background:rgba(0,0,0,.8);box-shadow:inset 0 0 0 1px #b1322b}
+.kf.dead{background:rgba(134,17,13,.86);box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
 .kf .nm{font:600 13.5px/1.1 "Rajdhani","Segoe UI",system-ui,sans-serif;letter-spacing:.03em;
   max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.95)}
 .kf .wp{display:inline-flex;align-items:center;height:15px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.9))}
@@ -739,9 +738,9 @@
 @keyframes kfxRing{0%{opacity:.95;transform:scale(.25)}100%{opacity:0;transform:scale(3.2)}}
 
 #multiKill{position:fixed;left:50%;top:22%;z-index:36;pointer-events:none;opacity:0;white-space:nowrap;
-  font:900 clamp(26px,4.2vw,54px)/1 "Rajdhani","Segoe UI",system-ui,sans-serif;font-style:italic;
-  letter-spacing:.05em;color:#fff;transform:translate(-50%,-50%) skewX(-9deg) scale(1);
-  text-shadow:0 0 8px rgba(255,30,20,.9),0 0 30px rgba(255,30,20,.55),0 3px 0 rgba(0,0,0,.55)}
+  font:800 clamp(20px,3.2vw,38px)/1 "Rajdhani","Segoe UI",system-ui,sans-serif;font-style:italic;
+  letter-spacing:.12em;color:#f4f6f9;transform:translate(-50%,-50%) skewX(-7deg) scale(1);
+  text-shadow:0 0 10px rgba(255,40,30,.55),0 2px 0 rgba(0,0,0,.6)}
 #multiKill::after{content:'';position:absolute;left:-8%;right:-8%;top:56%;height:2px;
   background:linear-gradient(90deg,transparent,rgba(255,59,48,.85),transparent)}
 #multiKill.on{animation:mkIn 1.6s cubic-bezier(.15,.85,.2,1) both}
@@ -33109,7 +33108,7 @@ var KF_ICON = {
   pistol: '<svg width="32" height="15" viewBox="0 0 32 15"><g fill="currentColor"><path d="M7 4.8h13.5v3H7z"/><path d="M20.5 5.5h7v2h-7z"/><path d="M9.4 7.8h4.4v5.6H9.4z"/><path d="M13.8 7.8h3.2v1.6h-3.2z"/></g></svg>',
   melee: '<svg width="28" height="15" viewBox="0 0 28 15"><g fill="currentColor"><path d="M2 7.6h4.6v1.8H2z"/><path d="M6.6 5.8h3.2v5.2H6.6z"/><path d="M9.8 6.8L24 4.2v6.6L9.8 8z"/></g></svg>'
 };
-var KF_HEAD = '<svg width="13" height="13" viewBox="0 0 12 12"><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="#ff3b30"/><circle cx="4.6" cy="4.9" r="1.05" fill="#0a0f16"/><circle cx="7.4" cy="4.9" r="1.05" fill="#0a0f16"/><path d="M5.2 8.1h1.6v2.1H5.2z" fill="#0a0f16"/></svg>';
+var KF_HEAD = '<svg width="13" height="13" viewBox="0 0 12 12"><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="#e8ebef"/><circle cx="4.6" cy="4.9" r="1.05" fill="#0a0f16"/><circle cx="7.4" cy="4.9" r="1.05" fill="#0a0f16"/><path d="M5.2 8.1h1.6v2.1H5.2z" fill="#0a0f16"/></svg>';
 var BKF_SKULL = '<svg viewBox="0 0 12 12" width="36" height="36"><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="#f3efe6"/><circle cx="4.6" cy="4.9" r="1.15" fill="#120a0a"/><circle cx="7.4" cy="4.9" r="1.15" fill="#120a0a"/><path d="M5.15 8.1h1.7v2.4h-1.7z" fill="#120a0a"/><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="none" stroke="rgba(120,10,6,.55)" stroke-width=".5"/></svg>';
 var SUITS = ["\u2660", "\u2665", "\u2666", "\u2663"];
 function bottomKillFx(isHead) {
@@ -33155,10 +33154,11 @@ function kfCatOf(wId) {
   return w && w.cat ? w.cat : "rifle";
 }
 function kfColor(team, id) {
-  if (id && id === NET.myId) return "#ff5f57";
-  if (team === "blue") return "#63b3ed";
-  if (team === "red") return "#ff7a7a";
-  return "#e8eef7";
+  /* CS:GO/CS2：T 橙、CT 蓝，自己靠红框区分而不是变色 */
+  if (id && id === NET.myId) return "#ffffff";
+  if (team === "blue") return "#7ab0ff";
+  if (team === "red") return "#f0a24a";
+  return "#e9edf3";
 }
 function addKillFeed(killerId, victimId, wId, hs) {
   const wrap = document.getElementById("killfeed");
@@ -33170,7 +33170,7 @@ function addKillFeed(killerId, victimId, wId, hs) {
   const cat = kfCatOf(wId);
   row.innerHTML =
     '<span class="nm" style="color:' + kfColor(kp && kp.team, killerId) + '">' + escapeHtml(kp ? kp.name : "环境") + '</span>' +
-    '<span class="wp" style="color:' + (killerId && killerId === NET.myId ? "#ff5f57" : "#dfe7f2") + '">' + (KF_ICON[cat] || KF_ICON.rifle) + '</span>' +
+    '<span class="wp" style="color:#e2e6ea">' + (KF_ICON[cat] || KF_ICON.rifle) + '</span>' +
     (hs ? '<span class="hs">' + KF_HEAD + '</span>' : "") +
     '<span class="nm" style="color:' + kfColor(vp && vp.team, victimId) + '">' + escapeHtml(vp ? vp.name : "玩家") + '</span>';
   wrap.appendChild(row);
@@ -33178,6 +33178,7 @@ function addKillFeed(killerId, victimId, wId, hs) {
   setTimeout(function () { row.classList.add("fade"); }, 6500);
   setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 7300);
 }
+var bigKillFxOn = true;
 var mkCount = 0, mkTimer = 0;
 var MK_LABEL = { 2: "DOUBLE KILL", 3: "TRIPLE KILL", 4: "QUAD KILL" };
 function killFx(isHead) {
@@ -33189,7 +33190,7 @@ function killFx(isHead) {
     setTimeout(function () { fx.classList.remove("on"); }, 320);
   }
   if (ui.hitmarker) ui.hitmarker.classList.add("kill");
-  bottomKillFx(!!isHead);
+  if (bigKillFxOn) bottomKillFx(!!isHead);
   mkCount++;
   mkTimer = 4.5;
   let label = "";
@@ -34153,8 +34154,14 @@ window.__bkoResize=function(){
 };
 window.addEventListener("keydown",function(e){
   if(e.code==="F6"){ e.preventDefault(); if(window.__bkoDiag) window.__bkoDiag("修复界面：" + window.__bkoFixUI()); }
+  else if(e.code==="F9"){ e.preventDefault(); if(window.__bkoToggleKillFx) window.__bkoToggleKillFx(); }
   else if(e.code==="F7"){ e.preventDefault(); if(window.__bkoDiag) window.__bkoDiag(window.__bkoResize()); }
 },true);
+window.__bkoToggleKillFx=function(){
+  bigKillFxOn = !bigKillFxOn;
+  if(window.__bkoDiag) window.__bkoDiag("底部击杀特效：" + (bigKillFxOn ? "开" : "关") + "（F9 切换）");
+  return bigKillFxOn;
+};
 window.__bkoCompat=function(){
   try{
     scene.traverse(function(o){
@@ -34187,7 +34194,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r38",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r39",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
