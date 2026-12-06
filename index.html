@@ -753,10 +753,44 @@
 #hitmarker.show.kill{transform:translate(-50%,-50%) scale(1.55)}
 #hitmarker.show.kill::before,#hitmarker.show.kill::after{width:15px;height:2.6px;background:#ff3b30;
   box-shadow:0 0 10px #ff3b30,0 0 20px rgba(255,40,30,.85)}
+/* 底部击杀特效：扑克牌 + 骷髅 */
+#kfxBottom{position:fixed;left:50%;bottom:128px;z-index:34;width:0;height:0;pointer-events:none}
+#kfxBottom .card{position:absolute;left:-14px;top:-20px;width:28px;height:40px;border-radius:3px;
+  background:linear-gradient(158deg,#fbf8f1 0%,#efe9dd 62%,#d3cabb 100%);
+  box-shadow:0 7px 16px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.75);
+  display:flex;align-items:center;justify-content:center;
+  font:700 17px/1 "Segoe UI Symbol","Segoe UI",ui-serif,serif;opacity:0;will-change:transform,opacity;z-index:2}
+#kfxBottom .card.red{color:#c62828}
+#kfxBottom .card.blk{color:#161616}
+#kfxBottom .card.go{animation:cardFly .82s cubic-bezier(.16,.84,.32,1) forwards}
+@keyframes cardFly{
+  0%{opacity:0;transform:translate(0,4px) rotate(var(--r0)) scale(.66)}
+  14%{opacity:1;transform:translate(calc(var(--dx) * .22),calc(var(--dy) * .22 + 2px)) rotate(var(--r0)) scale(1.04)}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r1)) scale(.96)}
+}
+#kfxBottom .skull{position:absolute;left:-26px;top:-64px;width:52px;height:52px;z-index:1;opacity:0;
+  filter:drop-shadow(0 0 12px rgba(255,46,32,.8));will-change:transform,opacity}
+#kfxBottom .skull.go{animation:skullRise .95s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes skullRise{
+  0%{opacity:0;transform:translate(0,12px) scale(.55)}
+  20%{opacity:1;transform:translate(0,-8px) scale(1.18)}
+  100%{opacity:0;transform:translate(var(--dx),-118px) scale(1)}
+}
+#kfxBottom .score{position:absolute;left:50%;top:-104px;transform:translate(-50%,0);z-index:3;
+  font:800 21px/1 "Rajdhani","Segoe UI",system-ui,sans-serif;letter-spacing:.05em;color:#ffd24a;
+  text-shadow:0 0 16px rgba(255,170,40,.85),0 2px 0 rgba(0,0,0,.55);opacity:0;white-space:nowrap}
+#kfxBottom .score.go{animation:scorePop 1.05s cubic-bezier(.15,.8,.25,1) forwards}
+@keyframes scorePop{
+  0%{opacity:0;transform:translate(-50%,8px) scale(.78)}
+  18%{opacity:1;transform:translate(-50%,-8px) scale(1.08)}
+  32%{transform:translate(-50%,-10px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-46px) scale(.98)}
+}
 </style>
 
 <div id="killfeed"></div>
 <div id="kfx"><i></i><i></i><i></i><i></i><b></b></div>
+<div id="kfxBottom"></div>
 <div id="multiKill"></div>
 
 <div id="crosshair">
@@ -33076,6 +33110,46 @@ var KF_ICON = {
   melee: '<svg width="28" height="15" viewBox="0 0 28 15"><g fill="currentColor"><path d="M2 7.6h4.6v1.8H2z"/><path d="M6.6 5.8h3.2v5.2H6.6z"/><path d="M9.8 6.8L24 4.2v6.6L9.8 8z"/></g></svg>'
 };
 var KF_HEAD = '<svg width="13" height="13" viewBox="0 0 12 12"><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="#ff3b30"/><circle cx="4.6" cy="4.9" r="1.05" fill="#0a0f16"/><circle cx="7.4" cy="4.9" r="1.05" fill="#0a0f16"/><path d="M5.2 8.1h1.6v2.1H5.2z" fill="#0a0f16"/></svg>';
+var BKF_SKULL = '<svg viewBox="0 0 12 12" width="36" height="36"><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="#f3efe6"/><circle cx="4.6" cy="4.9" r="1.15" fill="#120a0a"/><circle cx="7.4" cy="4.9" r="1.15" fill="#120a0a"/><path d="M5.15 8.1h1.7v2.4h-1.7z" fill="#120a0a"/><path d="M6 1C3.5 1 2 2.6 2 4.7c0 1.2.5 2 1.2 2.6v1.5c0 .5.4.9.9.9h3.8c.5 0 .9-.4.9-.9V7.3C9.5 6.7 10 5.9 10 4.7 10 2.6 8.5 1 6 1z" fill="none" stroke="rgba(120,10,6,.55)" stroke-width=".5"/></svg>';
+var SUITS = ["\u2660", "\u2665", "\u2666", "\u2663"];
+function bottomKillFx(isHead) {
+  const box = document.getElementById("kfxBottom");
+  if (!box) return;
+  box.innerHTML = "";
+  const n = isHead ? 5 : 3;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("div");
+    const redSuit = i % 2 === 0;
+    c.className = "card " + (redSuit ? "red" : "blk");
+    c.textContent = redSuit ? (Math.random() < 0.5 ? SUITS[1] : SUITS[2]) : (Math.random() < 0.5 ? SUITS[0] : SUITS[3]);
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    const dx = (t - 0.5) * 2 * (92 + Math.random() * 62) + (Math.random() * 26 - 13);
+    const dy = -(42 + Math.random() * 62);
+    c.style.setProperty("--dx", dx.toFixed(0) + "px");
+    c.style.setProperty("--dy", dy.toFixed(0) + "px");
+    c.style.setProperty("--r0", (-26 + Math.random() * 52).toFixed(0) + "deg");
+    c.style.setProperty("--r1", (-280 + Math.random() * 560).toFixed(0) + "deg");
+    c.style.animationDelay = (i * 30) + "ms";
+    box.appendChild(c);
+    requestAnimationFrame(function () { c.classList.add("go"); });
+    setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1000 + i * 30);
+  }
+  if (isHead) {
+    const s = document.createElement("div");
+    s.className = "skull";
+    s.innerHTML = BKF_SKULL;
+    s.style.setProperty("--dx", (Math.random() * 20 - 10).toFixed(0) + "px");
+    box.appendChild(s);
+    requestAnimationFrame(function () { s.classList.add("go"); });
+    setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1100);
+  }
+  const sc = document.createElement("div");
+  sc.className = "score";
+  sc.textContent = (isHead ? "\u7206\u5934  " : "") + "+$200";
+  box.appendChild(sc);
+  requestAnimationFrame(function () { sc.classList.add("go"); });
+  setTimeout(function () { if (sc.parentNode) sc.parentNode.removeChild(sc); }, 1250);
+}
 function kfCatOf(wId) {
   const w = WEAPONS[wId];
   return w && w.cat ? w.cat : "rifle";
@@ -33115,6 +33189,7 @@ function killFx(isHead) {
     setTimeout(function () { fx.classList.remove("on"); }, 320);
   }
   if (ui.hitmarker) ui.hitmarker.classList.add("kill");
+  bottomKillFx(!!isHead);
   mkCount++;
   mkTimer = 4.5;
   let label = "";
@@ -34112,7 +34187,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r34",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r38",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
