@@ -758,33 +758,31 @@
   background:linear-gradient(90deg,rgba(210,130,255,0) 0%,rgba(216,146,255,.55) 46%,rgba(255,132,226,.95) 100%)}
 #kfxBottom .rail.l{right:30px;transform:scaleX(-1)}
 #kfxBottom .rail.r{left:30px}
-#kfxBottom .medal{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;z-index:3;opacity:0;
+#kfxBottom .medal{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;z-index:3;opacity:1;
   background:radial-gradient(circle at 50% 38%,#5a3d12 0%,#2b1d08 64%,#150e05 100%);
   box-shadow:0 0 0 2px rgba(240,193,100,.98),0 0 16px rgba(255,140,242,.72),0 0 34px rgba(186,62,228,.42),inset 0 0 12px rgba(255,196,96,.3);
   display:flex;align-items:center;justify-content:center;will-change:transform,opacity}
 #kfxBottom .medal svg{width:34px;height:34px;display:block;filter:drop-shadow(0 0 5px rgba(255,196,96,.75))}
-#kfxBottom .medal.go{animation:medalPop .85s cubic-bezier(.2,.9,.3,1) forwards}
+#kfxBottom .medal.go{animation:medalPop .42s cubic-bezier(.2,.9,.3,1)}
 @keyframes medalPop{
-  0%{opacity:0;transform:scale(.72)}
-  16%{opacity:1;transform:scale(1.16)}
-  30%{transform:scale(1)}
-  74%{opacity:1;transform:scale(1)}
-  100%{opacity:0;transform:scale(.98)}
+  0%{transform:scale(1)}
+  38%{transform:scale(1.14)}
+  100%{transform:scale(1)}
 }
 #kfxBottom .card{position:absolute;left:-21px;top:-30px;width:42px;height:60px;border-radius:4px;z-index:1;
   background:linear-gradient(160deg,rgba(24,19,32,.94) 0%,rgba(14,12,20,.96) 62%,rgba(32,20,38,.96) 100%);
   box-shadow:0 0 0 1.4px rgba(255,148,238,.9),0 0 15px rgba(255,96,226,.85),0 0 34px rgba(176,40,214,.45),0 8px 18px rgba(0,0,0,.55);
-  opacity:0;overflow:hidden;will-change:transform,opacity;
-  display:flex;align-items:center;justify-content:center}
+  opacity:1;overflow:hidden;will-change:transform;
+  display:flex;align-items:center;justify-content:center;
+  transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--r,0deg));
+  transition:transform .22s cubic-bezier(.2,.8,.3,1)}
 #kfxBottom .card .sk{width:30px;height:30px;display:block;filter:drop-shadow(0 0 5px rgba(255,180,250,.55))}
 #kfxBottom .card .rk{position:absolute;left:4px;top:1px;font:800 15px/1 "Rajdhani","Segoe UI",sans-serif;color:#fff;
   text-shadow:0 0 8px rgba(255,120,240,.95)}
-#kfxBottom .card.go{animation:cardRise .92s cubic-bezier(.16,.86,.3,1) forwards}
-@keyframes cardRise{
-  0%{opacity:0;transform:translate(0,7px) rotate(0deg) scale(.84)}
-  18%{opacity:1;transform:translate(calc(var(--dx) * .48),calc(var(--dy) * .44)) rotate(calc(var(--r) * .45)) scale(1.04)}
-  60%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1)}
-  100%{opacity:0;transform:translate(calc(var(--dx) * 1.16),calc(var(--dy) - 26px)) rotate(var(--r)) scale(.98)}
+#kfxBottom .card.go{animation:cardIn .3s cubic-bezier(.2,.85,.3,1)}
+@keyframes cardIn{
+  0%{opacity:0;transform:translate(calc(var(--dx) * .8),calc(var(--dy) * .72)) rotate(calc(var(--r) * .55)) scale(.66)}
+  100%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1)}
 }
 
 </style>
@@ -30782,12 +30780,13 @@ function clipModelAbove(model, clipY, frontCut) {
       const pb = v.fromBufferAttribute(pos, ib).applyMatrix4(m);
       const pbx = pb.x, pby = pb.y, pbz = pb.z;
       const pc = v.fromBufferAttribute(pos, ic).applyMatrix4(m);
+      const pcx = pc.x, pcz = pc.z;
       const ya = pay, yb = pby, yc = pc.y;
       if (ya > clipY && yb > clipY && yc > clipY) { removed++; continue; }
       /* 枪管前端那套自带准星（两根护翼夹一根柱）也要清掉 */
       if (frontCut && ya > frontCut.y && yb > frontCut.y && yc > frontCut.y &&
-        pax < frontCut.z && pbx < frontCut.z && pc.x < frontCut.z &&
-        Math.abs(pax) < frontCut.x && Math.abs(pbx) < frontCut.x && Math.abs(pc.x) < frontCut.x) { removed++; continue; }
+        paz < frontCut.z && pbz < frontCut.z && pcz < frontCut.z &&
+        Math.abs(pax) < frontCut.x && Math.abs(pbx) < frontCut.x && Math.abs(pcx) < frontCut.x) { removed++; continue; }
       keep.push(ia, ib, ic);
     }
     if (!keep.length) { o.visible = false; return; }
@@ -30874,8 +30873,8 @@ function loadGunProto(wId) {
       try {
         const railY = cfg.optic[1] + cfg.grip[1];
         let fc = null;
-        if (wId === "ar") fc = { y: railY - 0.06, z: -0.32, x: 0.018 };
-        else if (wId === "smg") fc = { y: railY - 0.06, z: -0.33, x: 0.018 };
+        if (wId === "ar") fc = { y: railY - 0.075, z: -0.30, x: 0.034 };
+        else if (wId === "smg") fc = { y: railY - 0.075, z: -0.31, x: 0.034 };
         clipModelAbove(model, railY + 0.0015, fc);
       } catch (e) { }
       prepGunModel(model, wId);
@@ -31926,7 +31925,11 @@ setInterval(function () {
 }, 200);
 /* 主机每 1 秒把剩余购买时间广播出去，纠正各客户端时钟漂移 */
 setInterval(function () {
-  try { if (spikeIsAuthority() && buyPhaseLive()) broadcast({ t: "buySync", ms: buyRemain() * 1000 }, null); } catch (e) { }
+  try {
+    if (!spikeIsAuthority()) return;
+    if (buyPhaseLive()) broadcast({ t: "buySync", ms: buyRemain() * 1000 }, null);
+    if (SPIKE.phase === "live") broadcast({ t: "spikeClock", rt: +SPIKE.roundTimer.toFixed(2), round: SPIKE.round, blue: SPIKE.blue, red: SPIKE.red }, null);
+  } catch (e) { }
 }, 1000);
 function spikeApplyRound(m) {
   SPIKE.round = m.round;
@@ -31978,6 +31981,28 @@ function spikeApplyRound(m) {
   } catch (e) {
   }
   updateSpikeHUD();
+}
+function applySpikeSnapshot(s) {
+  if (!s || currentGameMode !== "spike") return;
+  if (spikeIsAuthority()) return;
+  SPIKE.round = s.round || SPIKE.round || 1;
+  SPIKE.blue = s.blue | 0;
+  SPIKE.red = s.red | 0;
+  SPIKE.matchOver = !!s.matchOver;
+  SPIKE.carrier = s.carrier || null;
+  var ph = s.phase || "idle";
+  if (ph === "ended") ph = "live";
+  SPIKE.phase = ph;
+  if (ph === "live") {
+    SPIKE.roundTimer = Math.max(0, +s.rt || 0);
+    if (s.buyMs > 0 && BUY.active) BUY.endAt = performance.now() + s.buyMs;
+  } else if (ph === "planted") {
+    SPIKE.timer = Math.max(0, +s.timer || 0);
+    SPIKE.site = s.site || "";
+    SPIKE.pos = s.pos || null;
+    if (s.pos) { try { placeSpikeMesh(s.pos); } catch (e) { } }
+  }
+  try { updateSpikeHUD(); } catch (e) { }
 }
 function spikeHostRound(n) {
   if (!spikeIsAuthority()) return;
@@ -32299,6 +32324,7 @@ function localDied(who, killer, wId, hsFlag) {
   }
   addKillFeed(killer, who, wId, hsFlag);
   if (who === NET.myId) {
+    bkfClear();
     localDead = true;
     respawnTimer = 3;
     firing = false;
@@ -32406,7 +32432,7 @@ function handleMessage(msg, fromConn) {
         }
         broadcast({ t: "state", id, pos: pdata.pos, yaw: pdata.yaw, pitch: pdata.pitch, hp: pdata.hp, alive: pdata.alive, team: pdata.team, name: pdata.name, crouch: pdata.crouch, aiming: pdata.aiming, firing: pdata.firing }, id);
       }
-      fromConn.send({ t: "welcome", youId: id, roomCode: NET.roomCode, mapId: currentMapId, mapSeed: currentMapSeed, gameMode: currentGameMode, started: !!MATCH.started, players: [...players.values()].map((p) => ({ ...p })) });
+      fromConn.send({ t: "welcome", youId: id, roomCode: NET.roomCode, mapId: currentMapId, mapSeed: currentMapSeed, gameMode: currentGameMode, started: !!MATCH.started, spike: (currentGameMode === "spike" ? { round: SPIKE.round, phase: SPIKE.phase, blue: SPIKE.blue, red: SPIKE.red, matchOver: SPIKE.matchOver, carrier: SPIKE.carrier, rt: +SPIKE.roundTimer.toFixed(2), timer: +SPIKE.timer.toFixed(2), site: SPIKE.site, pos: SPIKE.pos, buyMs: (buyPhaseLive() ? Math.round(buyRemain() * 1000) : 0) } : null), players: [...players.values()].map((p) => ({ ...p })) });
       updateHUD();
       updateScoreboard();
       break;
@@ -32443,6 +32469,7 @@ function handleMessage(msg, fromConn) {
       } else {
         openTeamSelect();
       }
+      try { applySpikeSnapshot(msg.spike); } catch (e) { }
       break;
     case "join":
       if (players.has(msg.player.id)) break;
@@ -32572,6 +32599,14 @@ function handleMessage(msg, fromConn) {
     case "buySync":
       if (isHost || currentGameMode !== "spike") break;
       if (typeof msg.ms === "number" && msg.ms > 0 && BUY.active) BUY.endAt = performance.now() + msg.ms;
+      break;
+    case "spikeClock":
+      if (isHost || currentGameMode !== "spike") break;
+      if (SPIKE.phase === "live" && typeof msg.rt === "number") SPIKE.roundTimer = Math.max(0, msg.rt);
+      if (msg.round) SPIKE.round = msg.round;
+      if (typeof msg.blue === "number") SPIKE.blue = msg.blue;
+      if (typeof msg.red === "number") SPIKE.red = msg.red;
+      updateSpikeHUD();
       break;
     case "spikeRound":
       if (isHost || currentGameMode !== "spike") break;
@@ -33114,40 +33149,59 @@ var KF_HEAD = '<svg width="17" height="15" viewBox="0 0 18 16"><circle cx="7.2" 
 var BKF_SKULL = '<svg class="sk" viewBox="0 0 20 20"><path d="M10 2c3.9 0 6.8 2.7 6.8 6.2 0 2-.9 3.3-1.9 4.3-.5.5-.7.9-.7 1.5v1.5c0 .9-.7 1.6-1.6 1.6H7.4c-.9 0-1.6-.7-1.6-1.6v-1.5c0-.6-.2-1-.7-1.5C4.1 11.5 3.2 10.2 3.2 8.2 3.2 4.7 6.1 2 10 2z" fill="#eef1f5"/><ellipse cx="7.5" cy="8.4" rx="1.7" ry="1.95" fill="#0e1014"/><ellipse cx="12.5" cy="8.4" rx="1.7" ry="1.95" fill="#0e1014"/><path d="M9.3 11.1h1.4l-.7 1.5z" fill="#0e1014"/><path d="M7.6 13.7v1.9M10 13.7v1.9M12.4 13.7v1.9" stroke="#0e1014" stroke-width="1.1" stroke-linecap="round"/></svg>';
 var BKF_MEDAL = '<svg viewBox="0 0 24 24"><g fill="none" stroke="#f2c46a" stroke-width="2.2" stroke-linecap="round"><path d="M5.2 16.9 18.8 8.9M18.8 16.9 5.2 8.9"/><path d="M4 17.6l1.8 1.1M20 17.6l-1.8 1.1"/></g><path d="M12 3.2l1.55 3.25 3.5.42-2.58 2.42.7 3.45L12 11.13l-3.17 1.61.7-3.45-2.58-2.42 3.5-.42z" fill="#f0c164"/></svg>';
 var SUITS = ["\u2660", "\u2665", "\u2666", "\u2663"];
+var bkfN = 0;
+function bkfLayout(box) {
+  const cards = box.querySelectorAll(".card");
+  const n = cards.length;
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : (i / (n - 1) - 0.5);
+    cards[i].style.setProperty("--dx", (t * (n - 1) * 31).toFixed(1) + "px");
+    cards[i].style.setProperty("--dy", (-44 - Math.abs(t) * (n > 1 ? 12 : 0)).toFixed(1) + "px");
+    cards[i].style.setProperty("--r", (t * (n > 1 ? 46 : 0)).toFixed(1) + "deg");
+  }
+}
 function bottomKillFx(isHead, streak) {
   const box = document.getElementById("kfxBottom");
   if (!box) return;
-  box.innerHTML = "";
-
-  const railL = document.createElement("i");
-  railL.className = "rail l";
-  const railR = document.createElement("i");
-  railR.className = "rail r";
-  box.appendChild(railL);
-  box.appendChild(railR);
-
-  const n = Math.max(1, Math.min(5, streak || 1));
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement("div");
-    c.className = "card";
-    c.innerHTML = '<b class="rk">' + (i + 1) + '</b>' + BKF_SKULL;
-    const t = n === 1 ? 0 : (i / (n - 1) - 0.5);
-    c.style.setProperty("--dx", (t * (n - 1) * 31).toFixed(1) + "px");
-    c.style.setProperty("--dy", (-62 - Math.abs(t) * (n > 1 ? 12 : 0)).toFixed(1) + "px");
-    c.style.setProperty("--r", (t * (n > 1 ? 46 : 0)).toFixed(1) + "deg");
-    c.style.animationDelay = (i * 45) + "ms";
-    box.appendChild(c);
-    requestAnimationFrame(function () { c.classList.add("go"); });
-    setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 1150 + i * 45);
+  if (!box.querySelector(".medal")) {
+    const railL = document.createElement("i");
+    railL.className = "rail l";
+    const railR = document.createElement("i");
+    railR.className = "rail r";
+    box.appendChild(railL);
+    box.appendChild(railR);
+    const m = document.createElement("div");
+    m.className = "medal";
+    m.innerHTML = BKF_MEDAL;
+    box.appendChild(m);
   }
+  const med = box.querySelector(".medal");
+  med.classList.remove("go");
+  void med.offsetWidth;
+  med.classList.add("go");
 
-  const m = document.createElement("div");
-  m.className = "medal";
-  m.innerHTML = BKF_MEDAL;
-  box.appendChild(m);
-  requestAnimationFrame(function () { m.classList.add("go"); });
-  setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 1000);
+  if (bkfN >= 6) {
+    const first = box.querySelector(".card");
+    if (first) first.parentNode.removeChild(first);
+    const all = box.querySelectorAll(".card .rk");
+    for (let k = 0; k < all.length; k++) all[k].textContent = String(k + 1);
+  } else {
+    bkfN++;
+  }
+  const c = document.createElement("div");
+  c.className = "card";
+  c.innerHTML = '<b class="rk">' + (box.querySelectorAll(".card").length + 1) + '</b>' + BKF_SKULL;
+  box.appendChild(c);
+  bkfLayout(box);
+  requestAnimationFrame(function () { c.classList.add("go"); });
 }
+function bkfClear() {
+  bkfN = 0;
+  const box = document.getElementById("kfxBottom");
+  if (!box) return;
+  box.querySelectorAll(".card").forEach(function (c) { c.parentNode.removeChild(c); });
+}
+
 
 function kfCatOf(wId) {
   const w = WEAPONS[wId];
@@ -34194,7 +34248,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r47",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r50",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
