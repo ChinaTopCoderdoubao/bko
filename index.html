@@ -30467,13 +30467,131 @@ function addGunAttachments(group, wId, atts) {
     group.userData.sightY = bodyY;
     group.userData.sightZ = dotZ;
   } else {
-    const isSniper = wId === "sniper";
-    const sy = isSniper ? OPT_Y + 0.05 : OPT_Y + 9e-3;
-    const sx = isSniper ? 0.046 : 0;
-    group.userData.sightY = sy;
-    group.userData.sightZ = OPT_Z;
-    if (isSniper) group.userData.sightX = sx;
-    makeAimDot(group, sy, OPT_Z, isSniper ? 0.011 : 8e-3, sx);
+    const mSteel = new MeshStandardMaterial({ color: 1316114, metalness: 0.88, roughness: 0.4 });
+    const mGlass2 = new MeshPhysicalMaterial({ color: 1644825, metalness: 0.14, roughness: 0.05, transparent: true, opacity: 0.36, depthWrite: false, side: DoubleSide });
+    const mRedDot = new MeshBasicMaterial({ color: 16722712, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+    const mRedHalo = new MeshBasicMaterial({ color: 16729122, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false });
+    if (wId === "p250") {
+      /* P250: three-dot tritium iron sights */
+      const ry = OPT_Y + 0.010, rz = OPT_Z + 0.028, fz = OPT_Z - 0.030;
+      const blade = new Mesh(new BoxGeometry(0.023, 0.0055, 0.008), mSteel);
+      blade.position.set(0, ry + 0.0078, rz); group.add(blade);
+      const nl = new Mesh(new BoxGeometry(0.0078, 0.0110, 0.008), mSteel);
+      nl.position.set(-0.0074, ry, rz); group.add(nl);
+      const nr = new Mesh(new BoxGeometry(0.0078, 0.0110, 0.008), mSteel);
+      nr.position.set(0.0074, ry, rz); group.add(nr);
+      const trit = new MeshBasicMaterial({ color: 15925247 });
+      const t1 = new Mesh(new CircleGeometry(0.0011, 10), trit);
+      t1.position.set(-0.0074, ry + 0.0018, rz + 0.0041); group.add(t1);
+      const t2 = new Mesh(new CircleGeometry(0.0011, 10), trit);
+      t2.position.set(0.0074, ry + 0.0018, rz + 0.0041); group.add(t2);
+      const fpost = new Mesh(new BoxGeometry(0.0048, 0.0122, 0.0058), mSteel);
+      fpost.position.set(0, ry + 0.0016, fz); group.add(fpost);
+      const fbase = new Mesh(new BoxGeometry(0.0130, 0.0042, 0.0070), mSteel);
+      fbase.position.set(0, ry - 0.0070, fz); group.add(fbase);
+      const fib = new Mesh(new CircleGeometry(0.0015, 12), new MeshBasicMaterial({ color: 7331584 }));
+      fib.position.set(0, ry + 0.0062, fz + 0.0031); group.add(fib);
+      group.userData.sightY = ry;
+      group.userData.sightZ = fz;
+      makeAimDot(group, ry, fz, 0.0034, 0);
+    } else if (wId === "mp5") {
+      /* MP-5: compact tube red dot */
+      const cy = OPT_Y + 0.030;
+      const base = new Mesh(new BoxGeometry(0.028, 0.007, 0.050), mSteel);
+      base.position.set(0, OPT_Y + 0.0035, OPT_Z); group.add(base);
+      const riser = new Mesh(new BoxGeometry(0.022, 0.012, 0.016), mSteel);
+      riser.position.set(0, OPT_Y + 0.013, OPT_Z); group.add(riser);
+      const tube2 = new Mesh(new CylinderGeometry(0.0145, 0.0145, 0.046, 12, 1, true), mSteel);
+      tube2.rotation.x = Math.PI / 2;
+      tube2.position.set(0, cy, OPT_Z); group.add(tube2);
+      const bf = new Mesh(new TorusGeometry(0.0145, 0.0022, 8, 20), mSteel);
+      bf.position.set(0, cy, OPT_Z - 0.023); group.add(bf);
+      const bb = new Mesh(new TorusGeometry(0.0145, 0.0022, 8, 20), mSteel);
+      bb.position.set(0, cy, OPT_Z + 0.023); group.add(bb);
+      const gf = new Mesh(new CircleGeometry(0.0132, 22), mGlass2);
+      gf.position.set(0, cy, OPT_Z - 0.0225); group.add(gf);
+      const gb = new Mesh(new CircleGeometry(0.0132, 22), mGlass2);
+      gb.rotation.y = Math.PI;
+      gb.position.set(0, cy, OPT_Z + 0.0225); group.add(gb);
+      const knob2 = new Mesh(new CylinderGeometry(0.0048, 0.0048, 0.009, 10), mSteel);
+      knob2.rotation.z = Math.PI / 2;
+      knob2.position.set(0.0175, cy, OPT_Z); group.add(knob2);
+      const dt = new Mesh(new CircleGeometry(0.0013, 14), mRedDot);
+      dt.position.set(0, cy, OPT_Z - 0.0195); dt.renderOrder = 999; dt.visible = false; group.add(dt);
+      const hl = new Mesh(new CircleGeometry(0.0046, 18), mRedHalo);
+      hl.position.set(0, cy, OPT_Z - 0.019); hl.renderOrder = 998; hl.visible = false; group.add(hl);
+      group.userData.sightY = cy;
+      group.userData.sightZ = OPT_Z - 0.0195;
+      if (!group.userData.aimDots) group.userData.aimDots = [];
+      group.userData.aimDots.push(dt, hl);
+    } else if (wId === "mac10") {
+      /* MAC-10: ghost ring rear + winged front post */
+      const ry = OPT_Y + 0.011, rz = OPT_Z + 0.026, fz = OPT_Z - 0.028;
+      const ring = new Mesh(new TorusGeometry(0.0092, 0.0026, 8, 20), mSteel);
+      ring.position.set(0, ry, rz); group.add(ring);
+      const stem = new Mesh(new BoxGeometry(0.010, 0.0075, 0.007), mSteel);
+      stem.position.set(0, ry - 0.0115, rz); group.add(stem);
+      const post = new Mesh(new BoxGeometry(0.0045, 0.0135, 0.0055), mSteel);
+      post.position.set(0, ry + 0.001, fz); group.add(post);
+      const earL = new Mesh(new BoxGeometry(0.0040, 0.0175, 0.0060), mSteel);
+      earL.position.set(-0.0095, ry + 0.003, fz); group.add(earL);
+      const earR = new Mesh(new BoxGeometry(0.0040, 0.0175, 0.0060), mSteel);
+      earR.position.set(0.0095, ry + 0.003, fz); group.add(earR);
+      const base = new Mesh(new BoxGeometry(0.0270, 0.0045, 0.0075), mSteel);
+      base.position.set(0, ry - 0.0090, fz); group.add(base);
+      const dt2 = new Mesh(new CircleGeometry(0.0011, 12), mRedDot);
+      dt2.position.set(0, ry, fz + 0.0030); dt2.renderOrder = 999; dt2.visible = false; group.add(dt2);
+      group.userData.sightY = ry;
+      group.userData.sightZ = fz;
+      if (!group.userData.aimDots) group.userData.aimDots = [];
+      group.userData.aimDots.push(dt2);
+    } else if (wId === "awm" || wId === "scar") {
+      /* snipers: proper magnified scope tube */
+      const big = wId === "awm";
+      const R = big ? 0.0335 : 0.0285;
+      const L = big ? 0.255 : 0.200;
+      const cy = OPT_Y + (big ? 0.052 : 0.044);
+      const mLensW = new MeshPhysicalMaterial({ color: 7926780, emissive: 1322921, emissiveIntensity: 0.6, metalness: 0.92, roughness: 0.06, transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide });
+      const mBody2 = new MeshStandardMaterial({ color: 1976118, metalness: 0.85, roughness: 0.35 });
+      const railA = new Mesh(new BoxGeometry(0.026, 0.006, 0.07), mSteel);
+      railA.position.set(0, OPT_Y + 0.003, OPT_Z + (big ? 0.06 : 0.05)); group.add(railA);
+      const railB = new Mesh(new BoxGeometry(0.026, 0.006, 0.07), mSteel);
+      railB.position.set(0, OPT_Y + 0.003, OPT_Z - (big ? 0.06 : 0.05)); group.add(railB);
+      const r1 = new Mesh(new BoxGeometry(0.030, 0.040, 0.016), mBody2);
+      r1.position.set(0, OPT_Y + 0.026, OPT_Z + (big ? 0.058 : 0.048)); group.add(r1);
+      const r2 = new Mesh(new BoxGeometry(0.030, 0.040, 0.016), mBody2);
+      r2.position.set(0, OPT_Y + 0.026, OPT_Z - (big ? 0.058 : 0.048)); group.add(r2);
+      const tube = new Mesh(new CylinderGeometry(R * 0.86, R * 0.86, L, 20, 1, true), mBody2);
+      tube.rotation.x = Math.PI / 2;
+      tube.position.set(0, cy, OPT_Z); group.add(tube);
+      const bell = new Mesh(new CylinderGeometry(R, R * 0.88, L * 0.22, 20, 1, true), mBody2);
+      bell.rotation.x = Math.PI / 2;
+      bell.position.set(0, cy, OPT_Z - L * 0.44); group.add(bell);
+      const ocular = new Mesh(new CylinderGeometry(R * 0.96, R * 0.80, L * 0.18, 20, 1, true), mBody2);
+      ocular.rotation.x = Math.PI / 2;
+      ocular.position.set(0, cy, OPT_Z + L * 0.46); group.add(ocular);
+      const lensF = new Mesh(new CircleGeometry(R * 0.94, 24), mLensW);
+      lensF.position.set(0, cy, OPT_Z - L * 0.545); group.add(lensF);
+      const lensB = new Mesh(new CircleGeometry(R * 0.90, 24), mLensW);
+      lensB.rotation.y = Math.PI;
+      lensB.position.set(0, cy, OPT_Z + L * 0.55); group.add(lensB);
+      const bezelF = new Mesh(new TorusGeometry(R, 0.0028, 8, 26), mSteel);
+      bezelF.position.set(0, cy, OPT_Z - L * 0.548); group.add(bezelF);
+      const bezelB = new Mesh(new TorusGeometry(R * 0.94, 0.0026, 8, 26), mSteel);
+      bezelB.position.set(0, cy, OPT_Z + L * 0.553); group.add(bezelB);
+      const turretTop = new Mesh(new CylinderGeometry(0.0075, 0.0075, 0.012, 12), mSteel);
+      turretTop.position.set(0, cy + R + 0.006, OPT_Z); group.add(turretTop);
+      const turretSide = new Mesh(new CylinderGeometry(0.0072, 0.0072, 0.011, 12), mSteel);
+      turretSide.rotation.z = Math.PI / 2;
+      turretSide.position.set(R + 0.005, cy, OPT_Z); group.add(turretSide);
+      group.userData.sightY = cy;
+      group.userData.sightZ = OPT_Z - L * 0.548;
+    } else {
+      const sy = OPT_Y + 9e-3;
+      group.userData.sightY = sy;
+      group.userData.sightZ = OPT_Z;
+      makeAimDot(group, sy, OPT_Z, 8e-3, 0);
+    }
   }
   if (atts.mag === "extended") {
     const em = new Mesh(new BoxGeometry(0.03, 0.095, 0.08), mDark);
@@ -32972,7 +33090,7 @@ function updateCameraAndWeapon(dt) {
   const stats = getCurrentStats(), targetFov = localDead ? 88 : aiming ? stats.adsFov : sprintingNow ? 84 : 78;
   camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 9);
   camera.updateProjectionMatrix();
-  const sniperScope = aiming && currentWeapon === "sniper";
+  const sniperScope = aiming && gunBase(currentWeapon) === "sniper";
   if (scopeOverlayEl) scopeOverlayEl.classList.toggle("on", sniperScope);
   weaponRoot.visible = !localDead && !sniperScope;
   const hipCfg = gunCfg(currentWeapon);
@@ -33686,7 +33804,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r18",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r19",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
