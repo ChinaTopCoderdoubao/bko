@@ -33058,7 +33058,8 @@ var rightVec = new Vector3();
 var wishVec = new Vector3();
 var sprintingNow = false;
 function updatePlayer(dt) {
-  if (currentGameMode === "spike" && !localDead && buyPhaseLive() && BUY.spawn) {
+  /* 购买阶段的出生点活动范围只锁进攻方，防守方可以提前去包点布防 */
+  if (currentGameMode === "spike" && !localDead && buyPhaseLive() && BUY.spawn && spikeMyTeam() !== "red") {
     var bx = player.pos.x - BUY.spawn[0], bz = player.pos.z - BUY.spawn[1];
     var bd = Math.sqrt(bx * bx + bz * bz);
     if (bd > 9.5) {
@@ -33907,7 +33908,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r26",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r27",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
