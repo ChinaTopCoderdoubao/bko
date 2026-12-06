@@ -30686,7 +30686,9 @@ function clipModelAbove(model, clipY, frontCut) {
       const ya = pay, yb = pby, yc = pc.y;
       if (ya > clipY && yb > clipY && yc > clipY) { removed++; continue; }
       /* 枪管前端那套自带准星（两根护翼夹一根柱）也要清掉 */
-      if (frontCut && ya > frontCut.y && yb > frontCut.y && yc > frontCut.y && pax < frontCut.z && pbx < frontCut.z && pc.x < frontCut.z) { removed++; continue; }
+      if (frontCut && ya > frontCut.y && yb > frontCut.y && yc > frontCut.y &&
+        pax < frontCut.z && pbx < frontCut.z && pc.x < frontCut.z &&
+        Math.abs(pax) < frontCut.x && Math.abs(pbx) < frontCut.x && Math.abs(pc.x) < frontCut.x) { removed++; continue; }
       keep.push(ia, ib, ic);
     }
     if (!keep.length) { o.visible = false; return; }
@@ -30773,8 +30775,8 @@ function loadGunProto(wId) {
       try {
         const railY = cfg.optic[1] + cfg.grip[1];
         let fc = null;
-        if (wId === "ar") fc = { y: railY - 0.06, z: -0.32 };
-        else if (wId === "smg") fc = { y: railY - 0.06, z: -0.33 };
+        if (wId === "ar") fc = { y: railY - 0.06, z: -0.32, x: 0.018 };
+        else if (wId === "smg") fc = { y: railY - 0.06, z: -0.33, x: 0.018 };
         clipModelAbove(model, railY + 0.0015, fc);
       } catch (e) { }
       prepGunModel(model, wId);
@@ -33351,7 +33353,9 @@ function shoot() {
         spawnSparks(h.point, n);
         playImpact();
       } else {
-        const headY = (targetP ? targetP.pos[1] : 0) + 1.42;
+        /* 蹲下时角色整体缩放 0.78，头部跟着降约 0.42m */
+        const tCrouch = targetP && targetP.crouch ? targetP.crouch : 0;
+        const headY = (targetP ? targetP.pos[1] : 0) + 1.45 - 0.42 * tCrouch;
         const isHead = h.point.y > headY;
         const wCat = (WEAPONS[currentWeapon] || {}).cat;
         let dmg;
@@ -33973,7 +33977,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r30",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r31",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
