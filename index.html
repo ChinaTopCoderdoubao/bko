@@ -30635,6 +30635,20 @@ function hideBakedSights(root) {
     if (kill[nm] || /(^|[\/_-])(rear)?sight([\/_-]|$)/i.test(nm)) o.visible = false;
   });
 }
+window.__bkoForceStart = function () {
+  try {
+    inGame = true;
+    startGame();
+    return { ok: true, inGame: inGame };
+  } catch (e) { return { err: String(e) }; }
+};
+window.__bkoSetAim = function (w, on) {
+  try {
+    if (w && w !== currentWeapon) { currentWeapon = w; updateGameWeaponModel(); }
+    aiming = !!on;
+    return { w: currentWeapon, aiming: aiming };
+  } catch (e) { return { err: String(e) }; }
+};
 window.__bkoGunParts = function () {
   try {
     if (!currentWeaponModel) return null;
@@ -30648,7 +30662,7 @@ window.__bkoGunParts = function () {
     return { box: { lo: all.min.toArray().map(n => +n.toFixed(3)), hi: all.max.toArray().map(n => +n.toFixed(3)) }, parts };
   } catch (e) { return { err: String(e) }; }
 };
-function clipModelAbove(model, clipY) {
+function clipModelAbove(model, clipY, frontCut) {
   /* 高于导轨平面的部分（模型自带的机械瞄具、旧镜筒）整块删掉，剩下的压平，保证没有东西伸到瞄具上方 */
   model.updateMatrixWorld(true);
   const v = new Vector3();
@@ -30664,10 +30678,15 @@ function clipModelAbove(model, clipY) {
     const keep = [];
     for (let t = 0; t + 2 < count; t += 3) {
       const ia = idx ? idx.getX(t) : t, ib = idx ? idx.getX(t + 1) : t + 1, ic = idx ? idx.getX(t + 2) : t + 2;
-      const ya = v.fromBufferAttribute(pos, ia).applyMatrix4(m).y;
-      const yb = v.fromBufferAttribute(pos, ib).applyMatrix4(m).y;
-      const yc = v.fromBufferAttribute(pos, ic).applyMatrix4(m).y;
+      const pa = v.fromBufferAttribute(pos, ia).applyMatrix4(m);
+      const pax = pa.x, pay = pa.y, paz = pa.z;
+      const pb = v.fromBufferAttribute(pos, ib).applyMatrix4(m);
+      const pbx = pb.x, pby = pb.y, pbz = pb.z;
+      const pc = v.fromBufferAttribute(pos, ic).applyMatrix4(m);
+      const ya = pay, yb = pby, yc = pc.y;
       if (ya > clipY && yb > clipY && yc > clipY) { removed++; continue; }
+      /* 枪管前端那套自带准星（两根护翼夹一根柱）也要清掉 */
+      if (frontCut && ya > frontCut.y && yb > frontCut.y && yc > frontCut.y && pax < frontCut.z && pbx < frontCut.z && pc.x < frontCut.z) { removed++; continue; }
       keep.push(ia, ib, ic);
     }
     if (!keep.length) { o.visible = false; return; }
@@ -30751,7 +30770,13 @@ function loadGunProto(wId) {
   return new Promise((resolve) => {
     gltfLoader.load(GUN_DATA[wId], (gltf) => {
       const model = gltf.scene;
-      try { clipModelAbove(model, cfg.optic[1] + cfg.grip[1] + 0.0015); } catch (e) { }
+      try {
+        const railY = cfg.optic[1] + cfg.grip[1];
+        let fc = null;
+        if (wId === "ar") fc = { y: railY - 0.06, z: -0.32 };
+        else if (wId === "smg") fc = { y: railY - 0.06, z: -0.33 };
+        clipModelAbove(model, railY + 0.0015, fc);
+      } catch (e) { }
       prepGunModel(model, wId);
       model.rotation.y = Math.PI;
       model.position.set(0, -cfg.grip[1], cfg.grip[2]);
@@ -33057,6 +33082,16 @@ var fwdVec = new Vector3();
 var rightVec = new Vector3();
 var wishVec = new Vector3();
 var sprintingNow = false;
+function teamSpawnCenter(team) {
+  try {
+    const sp = (typeof MAP_SPAWNS !== "undefined" && (MAP_SPAWNS[currentMapId] || MAP_SPAWNS.dust)) || null;
+    const arr = sp && sp[team];
+    if (!arr || !arr.length) return null;
+    let sx = 0, sz = 0;
+    for (const p of arr) { sx += p[0]; sz += p[2]; }
+    return [sx / arr.length, sz / arr.length];
+  } catch (e) { return null; }
+}
 function updatePlayer(dt) {
   /* 购买阶段的出生点活动范围只锁进攻方，防守方可以提前去包点布防 */
   if (currentGameMode === "spike" && !localDead && buyPhaseLive() && BUY.spawn && spikeMyTeam() !== "red") {
@@ -33065,6 +33100,23 @@ function updatePlayer(dt) {
     if (bd > 9.5) {
       player.pos.x = BUY.spawn[0] + bx / bd * 9.5;
       player.pos.z = BUY.spawn[1] + bz / bd * 9.5;
+    }
+  }
+  /* 谁都不许在购买阶段就摸到对面出生点（离敌方出生点至少 13 米） */
+  if (currentGameMode === "spike" && !localDead && buyPhaseLive()) {
+    var foeC = teamSpawnCenter(spikeMyTeam() === "red" ? "blue" : "red");
+    if (foeC) {
+      var fx = player.pos.x - foeC[0], fz = player.pos.z - foeC[1];
+      var fd = Math.sqrt(fx * fx + fz * fz);
+      if (fd < 13) {
+        if (fd < 1e-4) {
+          player.pos.x = foeC[0];
+          player.pos.z = foeC[1] + 13;
+        } else {
+          player.pos.x = foeC[0] + fx / fd * 13;
+          player.pos.z = foeC[1] + fz / fd * 13;
+        }
+      }
     }
   }
   if (blocked(player.pos.x, player.pos.y, player.pos.z, PLAYER_R, PLAYER_H)) {
@@ -33268,7 +33320,10 @@ function shoot() {
   muzzleLight.intensity = 12;
   camera.getWorldPosition(camWorldPos);
   camera.getWorldDirection(camDir);
-  const baseSpread = aiming ? stats.adsSpread : stats.spread, spread = baseSpread * (1 + spreadAccum * 0.45);
+  /* 腰射点射：第一发几乎不扩散，只有连着打才散开 */
+  const firstShot = spreadAccum < 0.25;
+  const baseSpread = aiming ? stats.adsSpread : (firstShot ? stats.spread * 0.3 : stats.spread);
+  const spread = baseSpread * (1 + spreadAccum * 0.45);
   camDir.x += (Math.random() - 0.5) * spread * 2;
   camDir.y += (Math.random() - 0.5) * spread * 2;
   camDir.z += (Math.random() - 0.5) * spread * 2;
@@ -33296,7 +33351,9 @@ function shoot() {
         spawnSparks(h.point, n);
         playImpact();
       } else {
-        const dmg = Math.round(stats.damage + Math.random() * 10 - 5);
+        const headY = (targetP ? targetP.pos[1] : 0) + 1.42;
+        const isHead = h.point.y > headY;
+        const dmg = isHead ? 150 : Math.round(stats.damage + Math.random() * 10 - 5);
         netSend({ t: "hit", target: ownerId, dmg, atk: NET.myId, at: [h.point.x, h.point.y, h.point.z] });
         showHitmarker();
         playHit();
@@ -33908,7 +33965,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r27",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r29",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
