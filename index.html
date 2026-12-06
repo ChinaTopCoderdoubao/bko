@@ -771,12 +771,14 @@
   74%{opacity:1;transform:scale(1)}
   100%{opacity:0;transform:scale(.98)}
 }
-#kfxBottom .card{position:absolute;left:-20px;top:-29px;width:40px;height:57px;border-radius:4px;z-index:1;
-  background:linear-gradient(160deg,rgba(255,255,255,.97) 0%,rgba(243,236,250,.94) 58%,rgba(221,208,241,.92) 100%);
-  box-shadow:0 0 0 1px rgba(255,176,242,.92),0 0 14px rgba(255,116,236,.8),0 8px 18px rgba(0,0,0,.5);
-  opacity:0;overflow:hidden;will-change:transform,opacity}
-#kfxBottom .card .rk{position:absolute;left:5px;top:4px;font:800 14px/1 "Rajdhani","Segoe UI",sans-serif;color:#b81fd6}
-#kfxBottom .card .su{position:absolute;right:5px;bottom:4px;font:700 16px/1 "Segoe UI Symbol","Segoe UI",serif}
+#kfxBottom .card{position:absolute;left:-21px;top:-30px;width:42px;height:60px;border-radius:4px;z-index:1;
+  background:linear-gradient(160deg,rgba(24,19,32,.94) 0%,rgba(14,12,20,.96) 62%,rgba(32,20,38,.96) 100%);
+  box-shadow:0 0 0 1.4px rgba(255,148,238,.9),0 0 15px rgba(255,96,226,.85),0 0 34px rgba(176,40,214,.45),0 8px 18px rgba(0,0,0,.55);
+  opacity:0;overflow:hidden;will-change:transform,opacity;
+  display:flex;align-items:center;justify-content:center}
+#kfxBottom .card .sk{width:30px;height:30px;display:block;filter:drop-shadow(0 0 5px rgba(255,180,250,.55))}
+#kfxBottom .card .rk{position:absolute;left:4px;top:1px;font:800 15px/1 "Rajdhani","Segoe UI",sans-serif;color:#fff;
+  text-shadow:0 0 8px rgba(255,120,240,.95)}
 #kfxBottom .card.go{animation:cardRise .92s cubic-bezier(.16,.86,.3,1) forwards}
 @keyframes cardRise{
   0%{opacity:0;transform:translate(0,7px) rotate(0deg) scale(.84)}
@@ -33109,6 +33111,7 @@ var KF_ICON = {
   melee: '<svg width="28" height="15" viewBox="0 0 28 15"><g fill="currentColor"><path d="M2 7.6h4.6v1.8H2z"/><path d="M6.6 5.8h3.2v5.2H6.6z"/><path d="M9.8 6.8L24 4.2v6.6L9.8 8z"/></g></svg>'
 };
 var KF_HEAD = '<svg width="17" height="15" viewBox="0 0 18 16"><circle cx="7.2" cy="7" r="5.2" fill="#e8ebef"/><path d="M8.4 11.1h3.4v2.6c0 .6-.5 1.1-1.1 1.1H7.6c-.6 0-1.1-.4-1.1-1.1z" fill="#e8ebef"/><ellipse cx="5.4" cy="7" rx=".95" ry="1.2" fill="#0d1116"/><rect x="9.6" y="5.9" width="5.8" height="2.3" fill="#e8ebef"/><path d="M15.3 5.9 17.8 7.05 15.3 8.2Z" fill="#e8ebef"/><path d="M9.5 4.2l1-1.4M11.6 3.4V1.8M13.4 4.1l1.1-1" stroke="#e8ebef" stroke-width="1.1" stroke-linecap="round"/></svg>';
+var BKF_SKULL = '<svg class="sk" viewBox="0 0 20 20"><path d="M10 2c3.9 0 6.8 2.7 6.8 6.2 0 2-.9 3.3-1.9 4.3-.5.5-.7.9-.7 1.5v1.5c0 .9-.7 1.6-1.6 1.6H7.4c-.9 0-1.6-.7-1.6-1.6v-1.5c0-.6-.2-1-.7-1.5C4.1 11.5 3.2 10.2 3.2 8.2 3.2 4.7 6.1 2 10 2z" fill="#eef1f5"/><ellipse cx="7.5" cy="8.4" rx="1.7" ry="1.95" fill="#0e1014"/><ellipse cx="12.5" cy="8.4" rx="1.7" ry="1.95" fill="#0e1014"/><path d="M9.3 11.1h1.4l-.7 1.5z" fill="#0e1014"/><path d="M7.6 13.7v1.9M10 13.7v1.9M12.4 13.7v1.9" stroke="#0e1014" stroke-width="1.1" stroke-linecap="round"/></svg>';
 var BKF_MEDAL = '<svg viewBox="0 0 24 24"><g fill="none" stroke="#f2c46a" stroke-width="2.2" stroke-linecap="round"><path d="M5.2 16.9 18.8 8.9M18.8 16.9 5.2 8.9"/><path d="M4 17.6l1.8 1.1M20 17.6l-1.8 1.1"/></g><path d="M12 3.2l1.55 3.25 3.5.42-2.58 2.42.7 3.45L12 11.13l-3.17 1.61.7-3.45-2.58-2.42 3.5-.42z" fill="#f0c164"/></svg>';
 var SUITS = ["\u2660", "\u2665", "\u2666", "\u2663"];
 function bottomKillFx(isHead, streak) {
@@ -33126,13 +33129,11 @@ function bottomKillFx(isHead, streak) {
   const n = Math.max(1, Math.min(5, streak || 1));
   for (let i = 0; i < n; i++) {
     const c = document.createElement("div");
-    const red = i % 2 === 0;
     c.className = "card";
-    const suit = red ? (Math.random() < 0.5 ? "\u2665" : "\u2666") : (Math.random() < 0.5 ? "\u2660" : "\u2663");
-    c.innerHTML = '<b class="rk">' + n + '</b><i class="su" style="color:' + (red ? "#d0243c" : "#20242c") + '">' + suit + '</i>';
+    c.innerHTML = '<b class="rk">' + (i + 1) + '</b>' + BKF_SKULL;
     const t = n === 1 ? 0 : (i / (n - 1) - 0.5);
     c.style.setProperty("--dx", (t * (n - 1) * 31).toFixed(1) + "px");
-    c.style.setProperty("--dy", (-44 - Math.abs(t) * (n > 1 ? 12 : 0)).toFixed(1) + "px");
+    c.style.setProperty("--dy", (-62 - Math.abs(t) * (n > 1 ? 12 : 0)).toFixed(1) + "px");
     c.style.setProperty("--r", (t * (n > 1 ? 46 : 0)).toFixed(1) + "deg");
     c.style.animationDelay = (i * 45) + "ms";
     box.appendChild(c);
@@ -34193,7 +34194,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r45",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r47",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
