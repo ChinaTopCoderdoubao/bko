@@ -30380,7 +30380,33 @@ function addGunAttachments(group, wId, atts) {
   const mSight = new MeshStandardMaterial({ color: 724240, metalness: 0.95, roughness: 0.22 });
   const mLens = new MeshPhysicalMaterial({ color: 662064, emissive: 3116543, emissiveIntensity: 0.9, metalness: 0.9, roughness: 0.08, transparent: true, opacity: 0.45, depthWrite: false, side: DoubleSide });
   const MZ = cfg.muzzle[2], MY = cfg.muzzle[1];
-  const OPT_Y = cfg.optic[1], OPT_Z = cfg.optic[2];
+  const OPT_Z = cfg.optic[2];
+  let OPT_Y = cfg.optic[1];
+  try {
+    let meshes = group.userData.__gunMeshes;
+    if (!meshes) {
+      meshes = [];
+      group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+      group.userData.__gunMeshes = meshes;
+    }
+    if (meshes.length) {
+      const bb = new Box3(), v = new Vector3();
+      meshes.forEach((o) => bb.expandByObject(o));
+      const topY = bb.max.y;
+      if (isFinite(topY) && topY > 0.02) {
+        /* 顶面 3cm 以内、三向都小于 5cm 的零件，基本就是模型自带的准星/照门/旧镜筒 */
+        meshes.forEach((o) => {
+          const b2 = new Box3().setFromObject(o), sz = b2.getSize(v);
+          if (sz.x < 0.05 && sz.y < 0.05 && sz.z < 0.05 && b2.min.y > topY - 0.03) o.visible = false;
+        });
+        /* 隐藏后再量一次真正的导轨顶面 */
+        const bb2 = new Box3();
+        meshes.forEach((o) => { if (o.visible) bb2.expandByObject(o); });
+        const railY = isFinite(bb2.max.y) ? bb2.max.y : topY;
+        OPT_Y = Math.max(cfg.optic[1], railY);
+      }
+    }
+  } catch (e) { }
   if (atts.barrel === "suppressor") {
     const sp = new Mesh(new CylinderGeometry(0.0235, 0.0235, 0.185, 16), mDark);
     sp.rotation.x = Math.PI / 2;
@@ -30415,17 +30441,17 @@ function addGunAttachments(group, wId, atts) {
     group.userData.sightY = OPT_Y + 0.058;
     group.userData.sightZ = OPT_Z;
   } else if (atts.scope === "reddot") {
-    const bodyY = OPT_Y + 0.036;
+    const bodyY = OPT_Y + 0.026;
     const mBody = new MeshStandardMaterial({ color: 1511956, metalness: 0.6, roughness: 0.55 });
     const mGlass = new MeshPhysicalMaterial({ color: 1644825, metalness: 0.15, roughness: 0.06, transparent: true, opacity: 0.4, depthWrite: false, side: DoubleSide });
     const mount = new Mesh(new BoxGeometry(0.032, 0.008, 0.066), mSight);
     mount.position.set(0, OPT_Y + 0.004, OPT_Z);
     group.add(mount);
-    const riserF = new Mesh(new BoxGeometry(0.026, 0.024, 0.014), mBody);
-    riserF.position.set(0, OPT_Y + 0.017, OPT_Z - 0.021);
+    const riserF = new Mesh(new BoxGeometry(0.026, 0.022, 0.014), mBody);
+    riserF.position.set(0, OPT_Y + 0.012, OPT_Z - 0.021);
     group.add(riserF);
-    const riserB = new Mesh(new BoxGeometry(0.026, 0.024, 0.014), mBody);
-    riserB.position.set(0, OPT_Y + 0.017, OPT_Z + 0.021);
+    const riserB = new Mesh(new BoxGeometry(0.026, 0.022, 0.014), mBody);
+    riserB.position.set(0, OPT_Y + 0.012, OPT_Z + 0.021);
     group.add(riserB);
     const tube = new Mesh(new CylinderGeometry(0.0195, 0.0195, 0.056, 8, 1, true), mBody);
     tube.rotation.x = Math.PI / 2;
@@ -30496,11 +30522,11 @@ function addGunAttachments(group, wId, atts) {
       makeAimDot(group, ry, fz, 0.0034, 0);
     } else if (wId === "mp5") {
       /* MP-5: compact tube red dot */
-      const cy = OPT_Y + 0.030;
+      const cy = OPT_Y + 0.023;
       const base = new Mesh(new BoxGeometry(0.028, 0.007, 0.050), mSteel);
       base.position.set(0, OPT_Y + 0.0035, OPT_Z); group.add(base);
-      const riser = new Mesh(new BoxGeometry(0.022, 0.012, 0.016), mSteel);
-      riser.position.set(0, OPT_Y + 0.013, OPT_Z); group.add(riser);
+      const riser = new Mesh(new BoxGeometry(0.022, 0.016, 0.016), mSteel);
+      riser.position.set(0, OPT_Y + 0.012, OPT_Z); group.add(riser);
       const tube2 = new Mesh(new CylinderGeometry(0.0145, 0.0145, 0.046, 12, 1, true), mSteel);
       tube2.rotation.x = Math.PI / 2;
       tube2.position.set(0, cy, OPT_Z); group.add(tube2);
@@ -30550,7 +30576,7 @@ function addGunAttachments(group, wId, atts) {
       const big = wId === "awm";
       const R = big ? 0.0335 : 0.0285;
       const L = big ? 0.255 : 0.200;
-      const cy = OPT_Y + (big ? 0.052 : 0.044);
+      const cy = OPT_Y + (big ? 0.034 : 0.029);
       const mLensW = new MeshPhysicalMaterial({ color: 7926780, emissive: 1322921, emissiveIntensity: 0.6, metalness: 0.92, roughness: 0.06, transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide });
       const mBody2 = new MeshStandardMaterial({ color: 1976118, metalness: 0.85, roughness: 0.35 });
       const railA = new Mesh(new BoxGeometry(0.026, 0.006, 0.07), mSteel);
@@ -30558,9 +30584,9 @@ function addGunAttachments(group, wId, atts) {
       const railB = new Mesh(new BoxGeometry(0.026, 0.006, 0.07), mSteel);
       railB.position.set(0, OPT_Y + 0.003, OPT_Z - (big ? 0.06 : 0.05)); group.add(railB);
       const r1 = new Mesh(new BoxGeometry(0.030, 0.040, 0.016), mBody2);
-      r1.position.set(0, OPT_Y + 0.026, OPT_Z + (big ? 0.058 : 0.048)); group.add(r1);
+      r1.position.set(0, OPT_Y + 0.017, OPT_Z + (big ? 0.058 : 0.048)); group.add(r1);
       const r2 = new Mesh(new BoxGeometry(0.030, 0.040, 0.016), mBody2);
-      r2.position.set(0, OPT_Y + 0.026, OPT_Z - (big ? 0.058 : 0.048)); group.add(r2);
+      r2.position.set(0, OPT_Y + 0.017, OPT_Z - (big ? 0.058 : 0.048)); group.add(r2);
       const tube = new Mesh(new CylinderGeometry(R * 0.86, R * 0.86, L, 20, 1, true), mBody2);
       tube.rotation.x = Math.PI / 2;
       tube.position.set(0, cy, OPT_Z); group.add(tube);
@@ -30620,7 +30646,34 @@ function fillRifle(group) {
   addGunAttachments(group, wId, group.userData.atts);
   group.userData.placeholder = false;
 }
+function hideBakedSights(root) {
+  const kill = {
+    "standard-rifle_4": 1,
+    "short-carbine_4": 1,
+    "bolt-sniper-chassis-scoped_15": 1,
+    "bolt-sniper-chassis-scoped_16": 1
+  };
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const nm = o.name || "";
+    if (kill[nm] || /(^|[\/_-])(rear)?sight([\/_-]|$)/i.test(nm)) o.visible = false;
+  });
+}
+window.__bkoGunParts = function () {
+  try {
+    if (!currentWeaponModel) return null;
+    const all = new Box3().setFromObject(currentWeaponModel);
+    const v = new Vector3(), parts = [];
+    currentWeaponModel.traverse((o) => {
+      if (!o.isMesh) return;
+      const bb = new Box3().setFromObject(o);
+      parts.push({ n: o.name, v: o.visible, lo: bb.min.toArray().map(n => +n.toFixed(3)), hi: bb.max.toArray().map(n => +n.toFixed(3)), sz: bb.getSize(v).toArray().map(n => +n.toFixed(3)) });
+    });
+    return { box: { lo: all.min.toArray().map(n => +n.toFixed(3)), hi: all.max.toArray().map(n => +n.toFixed(3)) }, parts };
+  } catch (e) { return { err: String(e) }; }
+};
 function prepGunModel(model, wId) {
+  try { hideBakedSights(model); } catch (e) { }
   model.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;
@@ -32600,16 +32653,15 @@ function shopIsOpen() {
   const el = document.getElementById("shopUI");
   return !!(el && el.classList.contains("on"));
 }
-/* 商店界面里的购买倒计时：每 200ms 刷一次，不再只在打开那一刻写死 */
 function updateShopClock() {
   const r = document.getElementById("shRound");
   if (!r) return;
   if (currentGameMode === "spike") {
     r.textContent = buyPhaseLive()
-      ? "购买阶段 " + Math.ceil(buyRemain()) + "s"
-      : "第 " + SPIKE.round + " 回合";
+      ? "\u8D2D\u4E70\u9636\u6BB5 " + Math.ceil(buyRemain()) + "s"
+      : "\u7B2C " + SPIKE.round + " \u56DE\u5408";
   } else {
-    r.textContent = "自由购买";
+    r.textContent = "\u81EA\u7531\u8D2D\u4E70";
   }
 }
 var shopSel = null;
@@ -33820,7 +33872,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r20",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r23",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
