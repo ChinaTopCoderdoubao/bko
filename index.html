@@ -33353,7 +33353,15 @@ function shoot() {
       } else {
         const headY = (targetP ? targetP.pos[1] : 0) + 1.42;
         const isHead = h.point.y > headY;
-        const dmg = isHead ? 150 : Math.round(stats.damage + Math.random() * 10 - 5);
+        const wCat = (WEAPONS[currentWeapon] || {}).cat;
+        let dmg;
+        if (isHead) {
+          /* 只有狙击枪爆头、或者点射第一发精准爆头才一枪死；其余爆头多扣血 */
+          if (wCat === "sniper" || firstShot) dmg = 150;
+          else dmg = Math.round((stats.damage + Math.random() * 10 - 5) * 2.4);
+        } else {
+          dmg = Math.round(stats.damage + Math.random() * 10 - 5);
+        }
         netSend({ t: "hit", target: ownerId, dmg, atk: NET.myId, at: [h.point.x, h.point.y, h.point.z] });
         showHitmarker();
         playHit();
@@ -33965,7 +33973,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r29",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r30",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
