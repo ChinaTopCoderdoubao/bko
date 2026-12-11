@@ -247,6 +247,9 @@
   .w-btn{padding:16px 20px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all 0.2s;}
   .w-btn:hover{background:rgba(255,255,255,0.08);}
   .w-btn.active{background:rgba(80,150,255,0.15);border-color:rgba(80,150,255,0.5);}
+.w-btn.locked{opacity:0.42;cursor:not-allowed;border-style:dashed;}
+.w-btn.locked:hover{background:rgba(255,255,255,0.03);}
+.w-btn.locked .type{color:#e0a24a;}
   .w-btn .name{font-size:16px;font-weight:600;}
   .w-btn .type{font-size:11px;opacity:0.5;letter-spacing:1px;}
 
@@ -28680,6 +28683,7 @@ var MAPS = {
   dust: { name: "\u6C99\u4E8C DUST II", groundColor: 14138768, fogColor: 14403490, fogDensity: 62e-4, wallColor: 13873540, crateColor: 10122053 }
 };
 var currentWeapon = "p250";
+var ownedWeapons = { p250: true };
 var currentAttachments = Object.assign({ scope: "none", barrel: "none", mag: "standard" }, WEAPONS.p250.atts);
 var currentMapId = "training";
 var currentMapSeed = 0;
@@ -29868,7 +29872,17 @@ function renderLoadoutUI() {
     const el = document.createElement("div");
     el.className = `w-btn ${currentWeapon === key ? "active" : ""}`;
     el.innerHTML = `<span class="name">${WEAPONS[key].shortName}</span><span class="type">${WEAPONS[key].name}</span>`;
+    const owned = !!ownedWeapons[key] || key === currentWeapon;
+    if (!owned) {
+      el.classList.add("locked");
+      el.innerHTML = `<span class="name">${WEAPONS[key].shortName}</span><span class="type">\u672A\u6301\u6709 \u00B7 \u20B5${WEAPONS[key].price}</span>`;
+    }
     el.onclick = () => {
+      if (!owned) {
+        try { playEmpty(); } catch (e) { }
+        setStatus("\u6539\u67AA\u53EA\u80FD\u6362\u5DF2\u6301\u6709\u7684\u67AA\uFF0C" + WEAPONS[key].shortName + " \u9700\u5728\u5546\u5E97\u82B1 \u20B5" + WEAPONS[key].price + " \u8D2D\u4E70");
+        return;
+      }
       currentWeapon = key;
       openLoadout(true);
     };
@@ -31961,6 +31975,7 @@ function spikeApplyRound(m) {
     var wonRound = !!(SPIKE.lastWinner && myTeamNow && SPIKE.lastWinner === myTeamNow);
     credits = Math.min(9e3, credits + (wonRound ? 3000 : 1900));
     if (diedLastRound) {
+      ownedWeapons = { p250: true };
       currentWeapon = "p250";
       currentAttachments = Object.assign({ scope: "none", barrel: "none", mag: "standard" }, WEAPONS.p250.atts || {});
       const ws2 = weaponState[currentWeapon];
@@ -33029,6 +33044,7 @@ function buyWeapon(id) {
     return;
   }
   credits -= w.price;
+  ownedWeapons[id] = true;
   currentWeapon = id;
   currentAttachments = Object.assign({ scope: "none", barrel: "none", mag: "standard" }, w.atts || {});
   const st = weaponState[id] || (weaponState[id] = { ammo: w.magSize });
@@ -33997,6 +34013,7 @@ function startGame() {
   ui.crosshair.classList.add("on");
   localDead = false;
   respawnTimer = 0;
+  if (!ownedWeapons[currentWeapon]) currentWeapon = "p250";
   for (const key in WEAPONS) {
     weaponState[key].ammo = WEAPONS[key].magSize;
   }
@@ -34248,7 +34265,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r50",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r51",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
