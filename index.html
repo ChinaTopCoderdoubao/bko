@@ -3,7 +3,24 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>BLACKOUT · 战术射击训练场</title>
+<meta name="description" content="BLACKOUT SWAT 战术射击训练场：纯网页运行的 3D 第一人称射击游戏，无需下载，开箱即玩。经典 CS 式爆能器模式、经济购买、武器与瞄具、联机对战。" />
+<meta name="keywords" content="BLACKOUT,BLACKOUT SWAT,战术射击,网页FPS,浏览器射击游戏,在线FPS,CS风格,爆能器,联机射击,无需下载" />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta name="author" content="BLACKOUT SWAT" />
+<link rel="canonical" href="https://chinatopcoderdoubao.github.io/bko/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="BLACKOUT SWAT" />
+<meta property="og:title" content="BLACKOUT SWAT · 战术射击训练场（网页版 FPS）" />
+<meta property="og:description" content="纯网页运行的 3D 战术射击游戏，无需下载，打开网页即可玩。" />
+<meta property="og:url" content="https://chinatopcoderdoubao.github.io/bko/" />
+<meta property="og:locale" content="zh_CN" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="BLACKOUT SWAT · 战术射击训练场" />
+<meta name="twitter:description" content="纯网页运行的 3D 战术射击游戏，无需下载，打开网页即可玩。" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"BLACKOUT SWAT","alternateName":"BLACKOUT·战术射击训练场","url":"https://chinatopcoderdoubao.github.io/bko/","applicationCategory":"Game","gamePlatform":"Web Browser","genre":["First-Person Shooter","Tactical Shooter"],"inLanguage":"zh-CN","description":"纯网页运行的 3D 第一人称射击游戏，免下载，开箱即玩。","playMode":"MultiPlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<title>BLACKOUT SWAT · 战术射击训练场（网页版 FPS）</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
   html,body{width:100%;height:100%;overflow:hidden;background:#05070a;
@@ -900,9 +917,6 @@
       <div class="map-opt" data-map="dust">沙二 DUST II</div>
     </div>
     <div class="menu-row" style="justify-content:center;">
-      <button class="mbtn" id="btnLoadout">武器库 / 改装</button>
-    </div>
-    <div class="menu-row" style="justify-content:center;">
       <button class="mbtn" id="btnHost">创建房间</button>
       <button class="mbtn" id="btnJoin">加入房间</button>
     </div>
@@ -931,7 +945,6 @@
 
 <div id="pauseBox">
     <button class="mbtn" id="btnResume">继 续 作 战</button>
-    <button class="mbtn" id="btnPauseLoadout" style="margin-top:10px;">修 改 武 器</button>
     <button class="mbtn" id="btnQuitRoom" style="margin-top:10px;">离 开 房 间</button>
     <div class="hint">按 Esc 释放鼠标 · 点击按钮重新锁定</div>
   </div>
@@ -29835,6 +29848,8 @@ var loPreviewContainer = document.getElementById("lo-preview-container");
 var previewModel = null;
 var previewResizeObserver;
 function openLoadout(fromGame = false) {
+  /* r52：改枪台已下线，入口全部移除，这里直接拦住，防止被调试接口或旧逻辑唤起 */
+  if (!window.__bkoGunsmithEnabled) return;
   try { window.__bkoShopBuy = buyPhaseLive(); } catch (e) { window.__bkoShopBuy = false; }
   loadoutUI.classList.add("on");
   if (fromGame) document.exitPointerLock();
@@ -29936,12 +29951,17 @@ function openAttachmentPopup(type, targetEl) {
   popup.style.top = rect.top + "px";
   popup.classList.add("on");
 }
-document.getElementById("btnLoadout").onclick = () => openLoadout(false);
-document.getElementById("btnCloseLoadout").onclick = () => closeLoadout();
-document.getElementById("btnPauseLoadout").onclick = () => {
-  document.getElementById("overlay").classList.add("hide");
-  openLoadout(true);
-};
+(function () {
+  var bl = document.getElementById("btnLoadout");
+  if (bl) bl.onclick = () => openLoadout(false);
+  var bc = document.getElementById("btnCloseLoadout");
+  if (bc) bc.onclick = () => closeLoadout();
+  var bp = document.getElementById("btnPauseLoadout");
+  if (bp) bp.onclick = () => {
+    document.getElementById("overlay").classList.add("hide");
+    openLoadout(true);
+  };
+})();
 renderer.domElement.addEventListener("mousedown", (e) => {
   if (!e.target.closest("#attachmentPopup") && !e.target.closest(".slot")) document.getElementById("attachmentPopup").classList.remove("on");
 });
@@ -34265,7 +34285,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r51",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r53",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
