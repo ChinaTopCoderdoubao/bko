@@ -34175,13 +34175,30 @@ function lockPointer() {
   look.addEventListener("pointercancel", endLook);
 
   var fireBtn = q(".fire");
+  var fireId = null, fx = 0, fy = 0;
   fireBtn.addEventListener("pointerdown", function (e) {
+    fireId = e.pointerId;
+    fx = e.clientX; fy = e.clientY;
+    try { fireBtn.setPointerCapture(e.pointerId); } catch (err) { }
     if (!localDead && !paused) firing = true;
     e.preventDefault();
   }, { passive: false });
-  ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) {
-    fireBtn.addEventListener(n, function () { firing = false; });
-  });
+  fireBtn.addEventListener("pointermove", function (e) {
+    if (e.pointerId !== fireId) return;
+    var dx = e.clientX - fx, dy = e.clientY - fy;
+    fx = e.clientX; fy = e.clientY;
+    yaw -= dx * 34e-4;
+    pitch -= dy * 34e-4;
+    pitch = Math.max(-1.45, Math.min(1.45, pitch));
+    e.preventDefault();
+  }, { passive: false });
+  function endFire(e) {
+    if (e.pointerId !== fireId) return;
+    fireId = null;
+    firing = false;
+  }
+  fireBtn.addEventListener("pointerup", endFire);
+  fireBtn.addEventListener("pointercancel", endFire);
 
   var aimOn = false;
   var aimBtn = q(".aim");
@@ -34239,7 +34256,11 @@ function lockPointer() {
     } catch (e) { }
   }, 400);
 
-  window.__bkoTouch = { aim: function (v) { aimOn = !!v; isRightMouseDown = aimOn; return aimOn; }, fire: function (v) { firing = !!v; } };
+  window.__bkoTouch = {
+    aim: function (v) { aimOn = !!v; isRightMouseDown = aimOn; return aimOn; },
+    fire: function (v) { firing = !!v; },
+    state: function () { return { firing: firing, aiming: isRightMouseDown, yaw: +yaw.toFixed(3), pitch: +pitch.toFixed(3) }; }
+  };
 })();
 document.addEventListener("pointerlockchange", () => {
   const locked = document.pointerLockElement === renderer.domElement;
@@ -34524,7 +34545,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r66",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r67",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
