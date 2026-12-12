@@ -33880,6 +33880,7 @@ function animate() {
   } else {
     aiming = false;
   }
+  aimAssistStep(dt);
   if (currentWeaponModel && currentWeaponModel.userData.aimDots) {
     for (const d of currentWeaponModel.userData.aimDots) d.visible = aiming;
   }
@@ -34043,6 +34044,76 @@ function lockPointer() {
   } catch (e) {
   }
 }
+/* ===== 手机辅助瞄准（软吸附，不抢镜头） ===== */
+var AIM_ASSIST = { on: false, range: 70, coneH: 0.42, coneV: 0.30, pull: 0.18, dragHold: 90 };
+var bkoLookDragTs = 0;
+var aaRay = new Raycaster();
+var aaDir = new Vector3();
+var aaOrigin = new Vector3();
+function aimAssistStep(dt) {
+  if (!AIM_ASSIST.on || !inGame || paused || localDead) return;
+  if (typeof intro !== "undefined" && intro.active) return;
+  if (!(firing || aiming)) return;
+  var me = players.get(NET.myId);
+  var myTeam = me ? me.team : null;
+  var isFFA = currentGameMode === "ffa";
+  var px = camera.position.x, py = camera.position.y, pz = camera.position.z;
+  var cp = Math.cos(pitch), sp = Math.sin(pitch);
+  var fx = -Math.sin(yaw) * cp, fy = sp, fz = -Math.cos(yaw) * cp;
+  var cands = [];
+  if (AIM_ASSIST.test) {
+    cands.push(AIM_ASSIST.test);
+  } else {
+    players.forEach(function (pl, id) {
+      if (id === NET.myId || !pl.alive) return;
+      if (!isFFA && pl.team === myTeam) return;
+      cands.push([pl.pos[0], pl.pos[1] + 1.15, pl.pos[2]]);
+    });
+  }
+  var best = null, bestDot = Math.cos(AIM_ASSIST.coneH);
+  for (var ci = 0; ci < cands.length; ci++) {
+    var c = cands[ci];
+    var dx = c[0] - px, dy = c[1] - py, dz = c[2] - pz;
+    var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist < 1 || dist > AIM_ASSIST.range) continue;
+    var nx = dx / dist, ny = dy / dist, nz = dz / dist;
+    var dot = nx * fx + ny * fy + nz * fz;
+    if (dot <= bestDot) continue;
+    var vert = Math.abs(Math.asin(Math.max(-1, Math.min(1, ny))) - pitch);
+    if (vert > AIM_ASSIST.coneV) continue;
+    bestDot = dot;
+    best = { x: nx, y: ny, z: nz, d: dist };
+  }
+  if (!best) return;
+  try {
+    aaOrigin.set(px, py, pz);
+    aaDir.set(best.x, best.y, best.z);
+    aaRay.set(aaOrigin, aaDir);
+    aaRay.far = best.d - 0.9;
+    var hits = aaRay.intersectObjects(worldShootables, false);
+    if (hits && hits.length) return;
+  } catch (e) { }
+  var yawT = Math.atan2(-best.x, -best.z);
+  var pitchT = Math.asin(Math.max(-1, Math.min(1, best.y)));
+  var dyaw = yawT - yaw;
+  while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+  while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+  var k = AIM_ASSIST.pull * (aiming ? 1.25 : 1);
+  if (performance.now() - bkoLookDragTs < AIM_ASSIST.dragHold) k *= 0.45;
+  k = Math.min(0.6, k * Math.min(2, dt * 60));
+  yaw += dyaw * k;
+  pitch = Math.max(-1.45, Math.min(1.45, pitch + (pitchT - pitch) * k));
+}
+window.__bkoAimAssist = function (on, strength) {
+  AIM_ASSIST.on = on !== false;
+  if (typeof strength === "number") AIM_ASSIST.pull = Math.max(0.02, Math.min(0.6, strength));
+  return { on: AIM_ASSIST.on, pull: AIM_ASSIST.pull, range: AIM_ASSIST.range };
+};
+window.__bkoAimTarget = function (x, y, z) {
+  AIM_ASSIST.test = [x, y || 0, z];
+  return true;
+};
+window.__bkoAimClear = function () { AIM_ASSIST.test = null; return true; };
 /* ===== 移动端触屏控制（自动在手机 / 平板启用） ===== */
 (function initTouchControls() {
   var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
@@ -34086,6 +34157,8 @@ function lockPointer() {
     "html.bko-touch #spikeTop{top:calc(88px + env(safe-area-inset-top));}",
     "html.bko-paused #tc{display:none !important;}",
     "#tc .pause{left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:54px;height:54px;font-size:12px;}",
+    "#tc .aa{left:calc(14px + env(safe-area-inset-left));top:calc(74px + env(safe-area-inset-top));width:54px;height:54px;font-size:12px;}",
+    "html.bko-touch #hudCredits{top:calc(136px + env(safe-area-inset-top));}",
     "@media (max-height:560px){",
     "  html.bko-touch #overlay{justify-content:flex-start;overflow-y:auto;padding:10px 0 16px;}",
     "  html.bko-touch #overlay h1{font-size:30px;letter-spacing:5px;margin:0;}",
@@ -34177,6 +34250,7 @@ function lockPointer() {
     yaw -= dx * 42e-4;
     pitch -= dy * 42e-4;
     pitch = Math.max(-1.45, Math.min(1.45, pitch));
+    bkoLookDragTs = performance.now();
     e.preventDefault();
   }, { passive: false });
   function endLook(e) { if (e.pointerId === lookId) lookId = null; }
@@ -34257,6 +34331,18 @@ function lockPointer() {
     e.preventDefault();
     try { if (!localDead) toggleShop(); } catch (err) { }
   }, { passive: false });
+
+  var aaBtn = document.createElement("div");
+  aaBtn.className = "btn aa";
+  aaBtn.textContent = "辅瞄";
+  aaBtn.style.background = "rgba(90,150,210,.66)";
+  AIM_ASSIST.on = true;
+  aaBtn.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    AIM_ASSIST.on = !AIM_ASSIST.on;
+    aaBtn.style.background = AIM_ASSIST.on ? "rgba(90,150,210,.66)" : "";
+  }, { passive: false });
+  wrap.appendChild(aaBtn);
 
   var pauseBtn = document.createElement("div");
   pauseBtn.className = "btn pause";
@@ -34593,7 +34679,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r69",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r72",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
