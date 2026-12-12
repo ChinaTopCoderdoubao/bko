@@ -29437,7 +29437,7 @@ function buildSpaceport(seed, H) {
     tx.colorSpace = SRGBColorSpace;
     return tx;
   };
-  const asphalt = new MeshStandardMaterial({ color: 7040883, map: noiseTex("#6b6f73", 140), roughness: 0.97, metalness: 0.02 });
+  const asphalt = new MeshStandardMaterial({ color: 7766142, roughness: 0.95, metalness: 0.02 });
   const white = new MeshStandardMaterial({ color: 15264746, roughness: 0.5, metalness: 0.1 });
   const steel = new MeshStandardMaterial({ color: 9145238, roughness: 0.42, metalness: 0.8 });
   const blueM = new MeshStandardMaterial({ color: 2974827, roughness: 0.55, metalness: 0.45 });
@@ -29751,10 +29751,7 @@ function buildMap(mapId, seed) {
     if (sunLight) mapGroup.remove(sunLight);
     sunLight = new DirectionalLight(16775144, 2.0);
     sunLight.position.set(90, 150, 70);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.bias = -7e-4;
-    sunLight.shadow.normalBias = 0.05;
+    sunLight.castShadow = false;
     const sc2 = sunLight.shadow.camera;
     sc2.left = -150; sc2.right = 150; sc2.top = 150; sc2.bottom = -150;
     sc2.near = 1; sc2.far = 460;
@@ -31027,6 +31024,23 @@ window.__bkoForceStart = function () {
     startGame();
     return { ok: true, inGame: inGame };
   } catch (e) { return { err: String(e) }; }
+};
+window.__bkoDump = function () {
+  try {
+    const out = [];
+    mapGroup.traverse((o) => {
+      if (!o.isMesh) return;
+      const g = o.geometry, bb = new Box3().setFromObject(o);
+      out.push({
+        t: g && g.type,
+        p: [+o.position.x.toFixed(1), +o.position.y.toFixed(1), +o.position.z.toFixed(1)],
+        s: [+(bb.max.x - bb.min.x).toFixed(1), +(bb.max.y - bb.min.y).toFixed(1), +(bb.max.z - bb.min.z).toFixed(1)],
+        c: o.material && o.material.color ? o.material.color.getHexString() : "",
+        map: !!(o.material && o.material.map)
+      });
+    });
+    return out;
+  } catch (e) { return [{ err: String(e) }]; }
 };
 window.__bkoTP = function (x, y, z, yw, pt) {
   try {
@@ -34554,7 +34568,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r59",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r61",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
