@@ -34076,7 +34076,17 @@ function lockPointer() {
     "html.bko-touch #chatWrap{left:12px;top:calc(100px + env(safe-area-inset-top));bottom:auto;width:min(300px,44vw);}",
     "html.bko-touch #chatLog .cm{font-size:11px;padding:2px 7px;}",
     "html.bko-touch #spikeBar{bottom:calc(150px + env(safe-area-inset-bottom));width:230px;padding:8px 10px;}",
-    "html.bko-touch #spikeTop{top:calc(88px + env(safe-area-inset-top));}"
+    "html.bko-touch #spikeTop{top:calc(88px + env(safe-area-inset-top));}",
+    "@media (max-height:560px){",
+    "  html.bko-touch #overlay{justify-content:flex-start;overflow-y:auto;padding:10px 0 16px;}",
+    "  html.bko-touch #overlay h1{font-size:30px;letter-spacing:5px;margin:0;}",
+    "  html.bko-touch #overlay .sub{font-size:9px;letter-spacing:3px;margin:4px 0 12px;opacity:.5;}",
+    "  html.bko-touch .menu-row{gap:6px;margin:6px 0;}",
+    "  html.bko-touch .map-opt,html.bko-touch .mode-opt{padding:8px 12px;font-size:12px;letter-spacing:1px;border-radius:6px;}",
+    "  html.bko-touch #overlay .mbtn{padding:10px 20px;font-size:13px;letter-spacing:2px;}",
+    "  html.bko-touch #nameInput{width:190px;padding:7px 10px;font-size:12px;}",
+    "  html.bko-touch #menu-main{gap:0;}",
+    "}"
   ].join("");
   document.head.appendChild(st);
 
@@ -34090,6 +34100,20 @@ function lockPointer() {
     '<div class="tip">左摇杆移动 · 右半屏拖动视角</div>';
   document.body.appendChild(wrap);
   setTimeout(function () { var tp = wrap.querySelector(".tip"); if (tp) tp.style.display = "none"; }, 8000);
+  setTimeout(function () {
+    try {
+      var nodes = document.querySelectorAll("#overlay div, #overlay span, #overlay p");
+      for (var i = 0; i < nodes.length; i++) {
+        var el2 = nodes[i];
+        if (el2.children.length) continue;
+        if (el2.textContent.indexOf("WASD") >= 0) {
+          el2.innerHTML = "左摇杆 移动 · 右半屏 视角 · 开镜 切换 · 跳/蹲/换弹 按钮";
+        } else if (el2.textContent.indexOf("左键 射击") >= 0) {
+          el2.style.display = "none";
+        }
+      }
+    } catch (e) { }
+  }, 600);
 
   function q(s) { return wrap.querySelector(s); }
   var pad = q(".pad"), knob = q(".knob"), look = q(".look");
@@ -34500,7 +34524,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r64",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r66",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
