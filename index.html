@@ -35324,7 +35324,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r85",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r86",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35639,7 +35639,7 @@ window.__bkoReady=true;
   window.__BKO_DEV = !!dev;
   if (dev) return;
   var kill = ["__bkoTP", "__bkoForceStart", "__bkoDump", "__bkoSetAim", "__bkoPause", "__bkoResume",
-    "__bkoDebug", "__bkoAimAssist", "__bkoAimTarget", "__bkoTouch", "__bkoReady", "__bkoACT"];
+    "__bkoDebug", "__bkoAimAssist", "__bkoAimTarget", "__bkoTouch", "__bkoACT"];
   var drop = ["all", "dbg", "probe", "testKill", "testKillRemote",
     "matDump", "geomDump", "dbgEi", "dbgColor", "dbgEmMap"];
   function tidy() {
