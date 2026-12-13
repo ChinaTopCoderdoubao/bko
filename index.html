@@ -929,7 +929,7 @@ html.bko-ingame #bko-ann-open{display:none}
   <div class="sh-top">
     <div class="sh-brand">军 械 库<span>ARMORY</span></div>
     <div class="sh-round" id="shRound">自由购买</div>
-    <div class="sh-credits"><span>余额</span><i>₵</i><b id="shCredits">800</b></div>
+    <div class="sh-credits"><span>余额</span><i>₵</i><b id="shCredits">6000</b></div>
     <button class="sh-close" id="shClose">关 闭 <em>B</em></button>
   </div>
   <div class="sh-body">
@@ -30088,8 +30088,11 @@ var bkoPaintModel = function (model, wId) {
   if (def.premium && !bkoRoyalUnlocked()) { sid = "stock"; def = BKO_SKIN_DEFS.stock; }
   var tex = def.tex === "relief" ? bkoReliefTex : (def.tex ? bkoSkinTex(def.tex, def.rep) : null);
   var prem = !!def.premium;
+  var _aimSet = [];
+  (function (g) { while (g) { if (g.userData && g.userData.aimDots) _aimSet = _aimSet.concat(g.userData.aimDots); g = g.parent; } })(model);
   model.traverse(function (o) {
     if (!o.isMesh || !o.material) return;
+    if (_aimSet.indexOf(o) >= 0) return;
     if (o.userData.__bkoSid === sid) return;
     o.userData.__bkoSid = sid;
     if (!o.userData.__bkoOrig) {
@@ -33547,7 +33550,7 @@ function updateModeUI() {
     ui.sbModeLabel.textContent = "FREE FOR ALL";
   }
 }
-var credits = 800;
+var credits = 6000;
 var shopCat = "all";
 function updateCredits() {
   const a = document.getElementById("shCredits"), b = document.getElementById("hudCredits");
@@ -35324,7 +35327,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r86",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r87",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
