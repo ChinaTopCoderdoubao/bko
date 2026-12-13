@@ -929,7 +929,7 @@ html.bko-ingame #bko-ann-open{display:none}
   <div class="sh-top">
     <div class="sh-brand">军 械 库<span>ARMORY</span></div>
     <div class="sh-round" id="shRound">自由购买</div>
-    <div class="sh-credits"><span>余额</span><i>₵</i><b id="shCredits">6000</b></div>
+    <div class="sh-credits"><span>余额</span><i>₵</i><b id="shCredits">800</b></div>
     <button class="sh-close" id="shClose">关 闭 <em>B</em></button>
   </div>
   <div class="sh-body">
@@ -33550,7 +33550,7 @@ function updateModeUI() {
     ui.sbModeLabel.textContent = "FREE FOR ALL";
   }
 }
-var credits = 6000;
+var credits = 800;
 var shopCat = "all";
 function updateCredits() {
   const a = document.getElementById("shCredits"), b = document.getElementById("hudCredits");
@@ -35070,6 +35070,9 @@ function startGame() {
   if ((audioCtx == null ? void 0 : audioCtx.state) === "suspended") audioCtx.resume();
   inGame = true;
   paused = false;
+  /* 新对局经济清零：避免上一局赚到的钱带进新房间 */
+  credits = 800;
+  updateCredits();
   ui.overlay.classList.add("hide");
   ui.hud.classList.add("on");
   ui.crosshair.classList.add("on");
@@ -35327,7 +35330,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r87",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r88",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
