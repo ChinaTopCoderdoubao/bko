@@ -33004,6 +33004,87 @@ function showDamageDirection(srcPos) {
   dmgDirEl.classList.add("show");
   dmgDirTimer = 1;
 }
+
+/* ===== BKO 反作弊（仅房主执行；客户端只上报，不判定） ===== */
+var AC = { last: {}, strikes: {}, killT: {}, mute: {} };
+var AC_MAXSPEED = 26, AC_KILLSPAN = 3000, AC_KILLMAX = 8;
+function acName(id) { var p = players.get(id); return p ? (p.name || id) : id; }
+function acSys(text) { try { chatAdd("系统", text, null); } catch (e) { } }
+function acKick(id, why) {
+  try {
+    var conn = NET.conns && NET.conns.get ? NET.conns.get(id) : null;
+    if (conn && conn.open) {
+      try { conn.send({ t: "kick", why: why }); } catch (e) { }
+      setTimeout(function () { try { conn.close(); } catch (e) { } }, 500);
+    }
+    acSys("⛔ " + acName(id) + " 已被移出房间（" + why + "）");
+    players.delete(id);
+    if (NET.conns && NET.conns.delete) NET.conns.delete(id);
+    try { removeAvatar(id); } catch (e) { }
+    updateScoreboard();
+    updateHUD();
+    try { broadcastRoster(); } catch (e) { }
+  } catch (e) { }
+}
+function acStrike(id, why) {
+  var st = AC.strikes[id] || (AC.strikes[id] = { n: 0, t: 0, why: "" });
+  var now = performance.now();
+  if (now - st.t > 6000) st.n = 0;
+  st.t = now;
+  st.n++;
+  st.why = why;
+  if (st.n === 1) acSys("⚠ " + acName(id) + " 数据异常：" + why);
+  if (st.n >= 3) { acKick(id, why); return 3; }
+  return st.n;
+}
+function acState(id, pos) {
+  var now = performance.now();
+  var r = AC.last[id];
+  if (r && pos && pos.length >= 3) {
+    var dt = (now - r.t) / 1000;
+    var dx = pos[0] - r.x, dy = pos[1] - r.y, dz = pos[2] - r.z;
+    var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dt > 0.02 && dt < 0.6 && d > 2.5) {
+      var v = d / dt;
+      if (v > AC_MAXSPEED) acStrike(id, "瞬移 " + v.toFixed(0) + "m/s");
+    }
+  }
+  if (pos) AC.last[id] = { x: pos[0], y: pos[1], z: pos[2], t: now };
+}
+function acSpawn(id) { AC.last[id] = null; }
+function acWeaponOk(w) { return !!(w && WEAPONS && WEAPONS[w]); }
+function acMaxDamage() {
+  var mx = 0;
+  try { for (var k in WEAPONS) { var v = WEAPONS[k] && WEAPONS[k].damage; if (v > mx) mx = v; } } catch (e) { }
+  return mx || 60;
+}
+function acHit(msg, senderId) {
+  var id = senderId || msg.atk;
+  if (!id || id === msg.target) { acStrike(id || "?", "自伤数据"); return; }
+  if (msg.w && !acWeaponOk(msg.w)) { acStrike(id, "非法武器 " + msg.w); return; }
+  var cap = Math.round(acMaxDamage() * 2.6);
+  if (typeof msg.dmg === "number" && (msg.dmg > cap || msg.dmg < 0)) acStrike(id, "超量伤害 " + Math.round(msg.dmg));
+}
+function acKill(msg, senderId) {
+  var k = msg.killer, v = msg.who, id = senderId || k;
+  if (k && v && k === v) { acStrike(id, "自杀式击杀"); return; }
+  if (msg.w && !acWeaponOk(msg.w)) { acStrike(id, "非法武器 " + msg.w); return; }
+  if (k) {
+    var kp = players.get(k), vp = players.get(v);
+    if (kp && vp && kp.pos && vp.pos) {
+      var dx = kp.pos[0] - vp.pos[0], dy = kp.pos[1] - vp.pos[1], dz = kp.pos[2] - vp.pos[2];
+      var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d > 220) acStrike(k, "超远击杀 " + d.toFixed(0) + "m");
+    }
+    var now = performance.now();
+    var arr = AC.killT[k] || (AC.killT[k] = []);
+    arr.push(now);
+    while (arr.length && now - arr[0] > AC_KILLSPAN) arr.shift();
+    if (arr.length > AC_KILLMAX) acStrike(k, "击杀频率异常 " + arr.length + "杀/" + (AC_KILLSPAN / 1000) + "s");
+  }
+}
+window.__bkoACT = { acState: acState, acKill: acKill, acHit: acHit, strikes: AC.strikes, kick: acKick };
+
 function handleMessage(msg, fromConn) {
   if (!msg || !msg.t) return;
   const isHost = NET.mode === "host", senderId = fromConn ? fromConn.peer : null;
@@ -33101,6 +33182,7 @@ function handleMessage(msg, fromConn) {
       break;
     case "state": {
       if (msg.id === NET.myId) break;
+      if (isHost && msg.pos) acState(msg.id, msg.pos);
       const p = ensurePlayer(msg);
       if (msg.team) p.team = msg.team;
       if (msg.name) p.name = msg.name;
@@ -33164,6 +33246,7 @@ function handleMessage(msg, fromConn) {
       if (isHost) broadcast(msg, senderId);
       break;
     case "hit":
+      if (isHost) acHit(msg, senderId);
       if (msg.target === NET.myId) {
         const atkP = players.get(msg.atk);
         const srcPos = atkP ? new Vector3(...atkP.pos) : new Vector3(...msg.at);
@@ -33172,11 +33255,23 @@ function handleMessage(msg, fromConn) {
       }
       if (isHost) broadcast(msg, senderId);
       break;
+    case "kick": {
+      try {
+        var kd = document.createElement("div");
+        kd.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;background:rgba(6,8,12,.95);color:#ffd15c;display:flex;align-items:center;justify-content:center;flex-direction:column;font:700 20px/1.7 system-ui,sans-serif;text-align:center;padding:20px";
+        kd.innerHTML = '<div>你已被房主移出房间</div><div style="font-size:14px;color:#ff9c9c;margin-top:10px;font-weight:500">' + String(msg.why || "数据异常") + '</div><div style="font-size:12px;color:#8b93a5;margin-top:14px">3 秒后返回大厅</div>';
+        document.body.appendChild(kd);
+      } catch (e) { }
+      setTimeout(function () { try { location.reload(); } catch (e) { } }, 3000);
+      break;
+    }
     case "died":
+      if (isHost) acKill(msg, senderId);
       localDied(msg.who, msg.killer, msg.w, msg.hs);
       if (isHost) broadcast(msg, senderId);
       break;
     case "spawn":
+      if (isHost) acSpawn(msg.id);
       localSpawn(msg.id, msg.pos);
       if (isHost) broadcast(msg, senderId);
       break;
@@ -35229,7 +35324,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r84",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r85",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35536,6 +35631,32 @@ window.__bkoReady=true;
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
     else init();
   })();
+</script>
+<script type="module">
+(function () {
+  var h = location.hostname || "";
+  var dev = location.protocol === "file:" || h === "localhost" || h === "127.0.0.1" || h === "";
+  window.__BKO_DEV = !!dev;
+  if (dev) return;
+  var kill = ["__bkoTP", "__bkoForceStart", "__bkoDump", "__bkoSetAim", "__bkoPause", "__bkoResume",
+    "__bkoDebug", "__bkoAimAssist", "__bkoAimTarget", "__bkoTouch", "__bkoReady", "__bkoACT"];
+  var drop = ["all", "dbg", "probe", "testKill", "testKillRemote",
+    "matDump", "geomDump", "dbgEi", "dbgColor", "dbgEmMap"];
+  function tidy() {
+    for (var i = 0; i < kill.length; i++) {
+      try { delete window[kill[i]]; } catch (e) { try { window[kill[i]] = void 0; } catch (e2) { } }
+    }
+    try {
+      var api = window.__bkoSkinAPI;
+      if (api) for (var j = 0; j < drop.length; j++) { try { delete api[drop[j]]; } catch (e3) { } }
+    } catch (e4) { }
+  }
+  tidy();
+  setTimeout(tidy, 300);
+  setTimeout(tidy, 1600);
+  setTimeout(tidy, 4000);
+  try { window.addEventListener("load", tidy); } catch (e) { }
+})();
 </script>
 </body>
 </html>
