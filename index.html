@@ -29977,6 +29977,28 @@ var bkoReliefTex = null;
 })();
 var bkoPremMats = [];
 var bkoRoyalSparks = null;
+var bkoRoyalUniforms = [];
+function bkoRoyalShader(m) {
+  if (!m || m.userData.__bkoShaderApplied) return;
+  m.userData.__bkoShaderApplied = true;
+  var u = { value: 0 };
+  bkoRoyalUniforms.push(u);
+  m.onBeforeCompile = function (shader) {
+    shader.uniforms.uBkoTime = u;
+    shader.vertexShader = "varying vec3 vBkoPos;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\n  vBkoPos = position;"
+    );
+    shader.fragmentShader = "varying vec3 vBkoPos;\nuniform float uBkoTime;\n" + shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\n" +
+      "  float bkoB = smoothstep(0.45, 1.0, sin(vBkoPos.z * 7.0 - uBkoTime * 3.0));\n" +
+      "  float bkoB2 = smoothstep(0.86, 1.0, sin(vBkoPos.z * 15.0 - uBkoTime * 5.4));\n" +
+      "  totalEmissiveRadiance += vec3(1.0, 0.74, 0.32) * (bkoB * 0.9 + bkoB2 * 0.6);\n"
+    );
+  };
+  m.customProgramCacheKey = function () { return "bkoRoyalFlow"; };
+}
 var bkoStreak = null;
 function bkoStreakTex() {
   if (bkoStreak) return bkoStreak;
@@ -29985,23 +30007,25 @@ function bkoStreakTex() {
   var g = cv.getContext("2d");
   g.fillStyle = "#000"; g.fillRect(0, 0, w, w);
   for (var b = 0; b < 3; b++) {
-    var x0 = w * (0.08 + b * 0.33);
-    var grd = g.createLinearGradient(x0 - 46, 0, x0 + 46, w);
+    var x0 = w * (0.14 + b * 0.33);
+    var grd = g.createLinearGradient(x0 - 40, 0, x0 + 40, w);
     grd.addColorStop(0, "rgba(0,0,0,0)");
-    grd.addColorStop(0.42, "rgba(255,236,178,0.0)");
-    grd.addColorStop(0.5, "rgba(255,246,208,0.95)");
-    grd.addColorStop(0.58, "rgba(255,206,96,0.0)");
+    grd.addColorStop(0.36, "rgba(255,214,120,0.05)");
+    grd.addColorStop(0.46, "rgba(255,248,214,1)");
+    grd.addColorStop(0.54, "rgba(255,238,180,1)");
+    grd.addColorStop(0.66, "rgba(255,170,40,0.04)");
     grd.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = grd;
     g.save();
     g.translate(x0, 0);
-    g.rotate(-0.22);
-    g.fillRect(-140, -80, 280, w + 160);
+    g.rotate(-0.25);
+    g.fillRect(-120, -100, 240, w + 200);
     g.restore();
   }
   var t = new CanvasTexture(cv);
   t.wrapS = RepeatWrapping; t.wrapT = RepeatWrapping;
-  t.repeat.set(1.2, 2.6);
+  t.generateMipmaps = false; t.minFilter = LinearFilter;
+  t.repeat.set(1.0, 2.0);
   bkoStreak = t;
   return t;
 }
@@ -30023,16 +30047,16 @@ function bkoSparkTexture() {
 }
 function bkoMakeSparks() {
   if (bkoRoyalSparks) return bkoRoyalSparks;
-  var n = 46, pos = new Float32Array(n * 3);
+  var n = 72, pos = new Float32Array(n * 3);
   for (var i = 0; i < n; i++) {
-    var a = Math.random() * 6.283, rr = 0.04 + Math.random() * 0.12;
+    var a = Math.random() * 6.283, rr = 0.04 + Math.random() * 0.14;
     pos[i * 3] = Math.cos(a) * rr;
-    pos[i * 3 + 1] = (Math.random() - 0.5) * 0.24 - 0.02;
-    pos[i * 3 + 2] = -0.12 - Math.random() * 0.72;
+    pos[i * 3 + 1] = (Math.random() - 0.5) * 0.3 - 0.02;
+    pos[i * 3 + 2] = -0.1 - Math.random() * 0.8;
   }
   var geo = new BufferGeometry();
   geo.setAttribute("position", new BufferAttribute(pos, 3));
-  var mat = new PointsMaterial({ map: bkoSparkTexture(), color: 16773060, size: 0.009, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, depthTest: false, sizeAttenuation: true });
+  var mat = new PointsMaterial({ map: bkoSparkTexture(), color: 16773060, size: 0.012, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false, depthTest: false, sizeAttenuation: true });
   var pts = new Points(geo, mat);
   pts.frustumCulled = false;
   bkoRoyalSparks = pts;
@@ -30041,14 +30065,12 @@ function bkoMakeSparks() {
 (function bkoRoyalTick() {
   try {
     var t = performance.now() * 0.001;
+    if (window.bkoRoyalPaused) { requestAnimationFrame(bkoRoyalTick); return; }
     var pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1));
-    for (var i = 0; i < bkoPremMats.length; i++) {
-      var m = bkoPremMats[i];
-      if (m) m.emissiveIntensity = 0.45 + 0.75 * pulse;
-    }
+    for (var i = 0; i < bkoRoyalUniforms.length; i++) bkoRoyalUniforms[i].value = t;
     if (bkoStreak) {
-      bkoStreak.offset.x = (t * 0.22) % 1;
-      bkoStreak.offset.y = (-t * 0.09) % 1;
+      bkoStreak.offset.x = (t * 0.3) % 1;
+      bkoStreak.offset.y = (-t * 0.12) % 1;
     }
     if (bkoRoyalSparks && bkoRoyalSparks.visible) {
       bkoRoyalSparks.rotation.z = t * 0.6;
@@ -30107,9 +30129,10 @@ var bkoPaintModel = function (model, wId) {
         m.bumpScale = tex ? 0.014 : 0;
         m.roughness = def.rough;
         m.metalness = def.metal;
-        m.emissiveMap = bkoStreakTex();
-        if (m.emissive) m.emissive.setHex(0xb8872f);
-        if (m.emissiveIntensity !== undefined) m.emissiveIntensity = 0.8;
+        m.emissiveMap = null;
+        bkoRoyalShader(m);
+        if (m.emissive) m.emissive.setHex(0x140c02);
+        if (m.emissiveIntensity !== undefined) m.emissiveIntensity = 1;
         m.envMapIntensity = 1.25;
       } else {
         if (m.color) m.color.setHex(def.tint);
@@ -30212,6 +30235,129 @@ window.__bkoSkinAPI = {
   },
   testKill: function (wId, hs) {
     try { addKillFeed(NET.myId, null, wId || currentWeapon, !!hs); return true; } catch (e) { return String(e); }
+  },
+  geomDump: function () {
+    try {
+      var mdl = currentWeaponModel;
+      if (!mdl) return "no model";
+      var out = [];
+      mdl.updateMatrixWorld(true);
+      mdl.traverse(function (o) {
+        if (!o.isMesh) return;
+        var g = o.geometry;
+        if (g && !g.boundingBox) g.computeBoundingBox();
+        var bb = g && g.boundingBox;
+        var uv = g && g.attributes && g.attributes.uv;
+        var uvmin = [9, 9], uvmax = [-9, -9];
+        if (uv) {
+          for (var i = 0; i < uv.count; i += Math.max(1, Math.floor(uv.count / 40))) {
+            var u = uv.getX(i), v = uv.getY(i);
+            if (u < uvmin[0]) uvmin[0] = u; if (u > uvmax[0]) uvmax[0] = u;
+            if (v < uvmin[1]) uvmin[1] = v; if (v > uvmax[1]) uvmax[1] = v;
+          }
+        }
+        out.push({
+          n: o.name, uvN: uv ? uv.count : 0,
+          uv: uv ? [uvmin[0].toFixed(2), uvmin[1].toFixed(2), uvmax[0].toFixed(2), uvmax[1].toFixed(2)] : null,
+          bb: bb ? [bb.min.z.toFixed(2), bb.max.z.toFixed(2), bb.min.y.toFixed(2), bb.max.y.toFixed(2)] : null,
+          m: o.material && o.material.type
+        });
+      });
+      return out;
+    } catch (e) { return String(e); }
+  },
+  dbgEmMap: function (mode) {
+    try {
+      window.bkoRoyalPaused = true;
+      var cv = document.createElement("canvas"); cv.width = cv.height = 4;
+      var g = cv.getContext("2d");
+      g.fillStyle = mode === "white" ? "#fff" : "#000";
+      g.fillRect(0, 0, 4, 4);
+      var t = new CanvasTexture(cv);
+      var n = 0;
+      for (var i = 0; i < bkoPremMats.length; i++) {
+        var m = bkoPremMats[i];
+        m.emissiveMap = t;
+        if (m.emissive) m.emissive.setHex(0xff0000);
+        m.emissiveIntensity = 3;
+        m.needsUpdate = true;
+        n++;
+      }
+      return n;
+    } catch (e) { return String(e); }
+  },
+  texProbe: function () {
+    try {
+      var t = bkoStreakTex();
+      var img = t.image;
+      var cv = document.createElement("canvas");
+      cv.width = img.width; cv.height = img.height;
+      var g = cv.getContext("2d");
+      g.drawImage(img, 0, 0);
+      var d = g.getImageData(0, 0, img.width, img.height).data;
+      var pts = [], cols = [];
+      for (var i = 0; i < 6; i++) {
+        var x = 20 + i * 40, y = 120;
+        var o = (y * img.width + x) * 4;
+        cols.push([x, d[o], d[o + 1], d[o + 2], d[o + 3]]);
+      }
+      var m = bkoPremMats[0];
+      return {
+        cols: cols,
+        sameMap: m && m.map ? (m.map === t) : null,
+        hasEm: m ? !!m.emissiveMap : null,
+        emUuid: m && m.emissiveMap ? m.emissiveMap.uuid.slice(0, 6) : null,
+        ver: m && m.emissiveMap ? m.emissiveMap.version : null,
+        colorSpace: m && m.emissiveMap ? m.emissiveMap.colorSpace : null,
+        needsUpd: m ? m.version : null
+      };
+    } catch (e) { return String(e); }
+  },
+  dbgColor: function (hex, ei) {
+    try {
+      window.bkoRoyalPaused = true;
+      for (var i = 0; i < bkoPremMats.length; i++) {
+        var m = bkoPremMats[i];
+        if (m.emissive) m.emissive.setHex(hex);
+        if (ei !== undefined) m.emissiveIntensity = ei;
+        m.needsUpdate = true;
+      }
+      return bkoPremMats.length;
+    } catch (e) { return String(e); }
+  },
+  dbgEi: function (v) {
+    try {
+      for (var i = 0; i < bkoPremMats.length; i++) { bkoPremMats[i].emissiveIntensity = v; bkoPremMats[i].needsUpdate = true; }
+      bkoRoyalPaused = true;
+      return bkoPremMats.length;
+    } catch (e) { return String(e); }
+  },
+  matDump: function () {
+    var r = [];
+    try {
+      for (var i = 0; i < bkoPremMats.length; i++) {
+        var m = bkoPremMats[i];
+        r.push({
+          t: m.type, em: !!m.emissiveMap, ei: m.emissiveIntensity,
+          ec: m.emissive ? m.emissive.getHexString() : null,
+          col: m.color ? m.color.getHexString() : null,
+          met: m.metalness, rou: m.roughness,
+          emImg: m.emissiveMap && m.emissiveMap.image ? (m.emissiveMap.image.width + "x" + m.emissiveMap.image.height) : null,
+          emRep: m.emissiveMap && m.emissiveMap.repeat ? [m.emissiveMap.repeat.x, m.emissiveMap.repeat.y] : null
+        });
+      }
+    } catch (e) { r.push(String(e)); }
+    return { n: bkoPremMats.length, mats: r.slice(0, 4) };
+  },
+  testKillRemote: function (skin) {
+    try {
+      var id = "test_remote";
+      var p = players.get(id) || { id: id, name: "测试玩家", team: "red", pos: [0, 0, 0], yaw: 0, pitch: 0, hp: 100, alive: true, kills: 0, deaths: 0 };
+      p.skin = skin || "royal";
+      players.set(id, p);
+      addKillFeed(id, null, "m4a1", false);
+      return true;
+    } catch (e) { return String(e); }
   }
 };
 
@@ -32966,6 +33112,7 @@ function handleMessage(msg, fromConn) {
       p.aiming = msg.aiming || false;
       p.firing = msg.firing || false;
       if (msg.hp != null) p.hp = msg.hp;
+      if (msg.sk) p.skin = msg.sk;
       const av = ensureAvatar(msg.id, p);
       if (av) {
         if (!intro.active && !TS.open) {
@@ -33684,7 +33831,16 @@ function addKillFeed(killerId, victimId, wId, hs) {
   const vp = victimId ? players.get(victimId) : null;
   const row = document.createElement("div");
   var __royal = false;
-  try { __royal = !!(killerId !== null && killerId !== undefined && killerId === NET.myId && bkoSkinSel && bkoSkinSel[wId] === "royal" && bkoRoyalUnlocked()); } catch (e) { __royal = false; }
+  try {
+    var __kSkin = null;
+    if (killerId !== null && killerId !== undefined && killerId === NET.myId) {
+      __kSkin = bkoSkinSel[wId] || bkoSkinSel[currentWeapon] || "stock";
+      __royal = (__kSkin === "royal") && bkoRoyalUnlocked();
+    } else if (killerId) {
+      var __kp = players.get(killerId);
+      __royal = !!(__kp && __kp.skin === "royal");
+    }
+  } catch (e) { __royal = false; }
   row.className = "kf" + (killerId && killerId === NET.myId ? " mine" : "") + (victimId && victimId === NET.myId ? " dead" : "") + (__royal ? " royal" : "");
   const cat = kfCatOf(wId);
   row.innerHTML =
@@ -34157,7 +34313,7 @@ function updateNetwork(dt) {
   me.crouch = player.crouch;
   me.aiming = aiming;
   me.firing = firing;
-  netSend({ t: "state", id: NET.myId, pos: me.pos, yaw, pitch, hp: me.hp, alive: me.alive, crouch: me.crouch, aiming: me.aiming, firing: me.firing });
+  netSend({ t: "state", id: NET.myId, pos: me.pos, yaw, pitch, hp: me.hp, alive: me.alive, crouch: me.crouch, aiming: me.aiming, firing: me.firing, sk: (typeof bkoSkinSel !== "undefined" ? (bkoSkinSel[currentWeapon] || "stock") : "stock") });
 }
 /* ===== teammate name tags ===== */
 (function () {
@@ -35073,7 +35229,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r83",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r84",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
