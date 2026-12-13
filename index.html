@@ -32702,7 +32702,7 @@ function spikeHostPlanted(siteId, pos, byId) {
 }
 function spikeTryDefuse() {
   if (SPIKE.phase !== "planted") return;
-  if (spikeMyTeam() !== "red") return;
+  if (spikeMyTeam() === "blue") return;
   if (!spikeIsAuthority()) {
     netSend({ t: "spikeDefuse" });
     spikeHint("");
@@ -32783,7 +32783,7 @@ function updateSpike(dt) {
       }
     } else if (SPIKE.phase === "planted") {
       const d = SPIKE.pos ? Math.hypot(player.pos.x - SPIKE.pos[0], player.pos.z - SPIKE.pos[2]) : 999;
-      if (me.team === "red" && d < SPIKE_CFG.defuseR) {
+      if (me.team !== "blue" && d < SPIKE_CFG.defuseR) {
         if (keys["KeyE"]) {
           SPIKE.defuseP += dt;
           spikeBar(true, SPIKE.defuseP / SPIKE_CFG.defuse, "\u6B63\u5728\u62C6\u9664\u7206\u80FD\u5668");
@@ -33346,7 +33346,10 @@ function handleMessage(msg, fromConn) {
       if (!isHost || SPIKE.phase !== "planted") break;
       {
         const dp = players.get(senderId);
-        if (dp && dp.team === "red") spikeEndRound("red", "\u7206\u80FD\u5668\u5DF2\u62C6\u9664");
+        if (dp && dp.team !== "blue") {
+          const ddp = SPIKE.pos ? Math.hypot(dp.pos[0] - SPIKE.pos[0], dp.pos[2] - SPIKE.pos[2]) : 999;
+          if (ddp <= SPIKE_CFG.defuseR + 1) spikeEndRound("red", "\u7206\u80FD\u5668\u5DF2\u62C6\u9664");
+        }
       }
       break;
     case "spikeEnd":
@@ -34786,7 +34789,7 @@ window.__bkoAimClear = function () { AIM_ASSIST.test = null; return true; };
     "#tc .aim{right:calc(124px + env(safe-area-inset-right));bottom:calc(116px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:12px;}",
     "#tc .jump{right:calc(28px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:64px;height:64px;}",
     "#tc .duck{right:calc(102px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:12px;}",
-    "#tc .reload{right:calc(178px + env(safe-area-inset-right));bottom:calc(38px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:12px;}",
+    "#tc .use{right:calc(240px + env(safe-area-inset-right));bottom:calc(38px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:12px;}","#tc .reload{right:calc(178px + env(safe-area-inset-right));bottom:calc(38px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:12px;}",
     "#tc .swap{right:calc(14px + env(safe-area-inset-right));top:calc(74px + env(safe-area-inset-top));width:54px;height:54px;font-size:12px;}",
     "#tc .shop{right:calc(74px + env(safe-area-inset-right));top:calc(74px + env(safe-area-inset-top));width:54px;height:54px;font-size:12px;}",
     "#tc .tip{position:absolute;left:50%;bottom:calc(172px + env(safe-area-inset-bottom));transform:translateX(-50%);color:#a9c0d2;font:12px/1.4 -apple-system,'Segoe UI',sans-serif;background:rgba(8,14,20,.42);padding:6px 10px;border-radius:8px;white-space:nowrap;}",
@@ -34826,7 +34829,7 @@ window.__bkoAimClear = function () { AIM_ASSIST.test = null; return true; };
     '<div class="look"></div><div class="pad"><div class="knob"></div></div>' +
     '<div class="btn fire">开火</div><div class="btn aim">开镜</div>' +
     '<div class="btn jump">跳</div><div class="btn duck">蹲</div>' +
-    '<div class="btn reload">换弹</div><div class="btn swap">换枪</div><div class="btn shop">购买</div>' +
+    '<div class="btn use">互动</div><div class="btn reload">换弹</div><div class="btn swap">换枪</div><div class="btn shop">购买</div>' +
     '<div class="tip">左摇杆移动 · 右半屏拖动视角</div>';
   document.body.appendChild(wrap);
   setTimeout(function () { var tp = wrap.querySelector(".tip"); if (tp) tp.style.display = "none"; }, 8000);
@@ -34956,6 +34959,16 @@ window.__bkoAimClear = function () { AIM_ASSIST.test = null; return true; };
     duckBtn.style.background = on ? "rgba(90,150,210,.66)" : "";
     e.preventDefault();
   }, { passive: false });
+
+  (function () {
+    var useBtn = q(".use");
+    if (!useBtn) return;
+    function holdE(on) { keys["KeyE"] = on; }
+    useBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); holdE(true); }, { passive: false });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+      useBtn.addEventListener(ev, function () { holdE(false); }, { passive: false });
+    });
+  })();
 
   q(".reload").addEventListener("pointerdown", function (e) {
     e.preventDefault();
@@ -35330,7 +35343,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r88",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r89",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
