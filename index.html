@@ -522,6 +522,33 @@ html.bko-ingame #bko-ann-open{display:none}
 #bko-ann-view img{max-width:94vw;max-height:94vh;height:auto;width:auto;box-shadow:0 0 40px rgba(0,0,0,.8)}
 @media (max-height:430px){#bko-ann .bko-ann-box{max-height:94vh;padding:12px 16px 10px}#bko-ann .bko-ann-list li{padding-top:4px;padding-bottom:4px}#bko-ann .bko-ann-head{font-size:13px;letter-spacing:.3em}#bko-ann .bko-ann-photo img{max-height:24vh}}
 </style>
+<style id="bko-skin-style">
+/* ==== BKO 枪皮系统 r79：面板样式 ==== */
+#bko-skin{position:fixed;inset:0;background:rgba(4,5,7,.82);display:flex;align-items:center;justify-content:center;z-index:2147483200;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#bko-skin[hidden]{display:none}
+#bko-skin .bs-box{width:min(680px,92vw);max-height:90vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#12141a,#0a0b0e);border:1px solid rgba(214,178,74,.55);box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 0 0 1px rgba(255,255,255,.04);padding:14px 18px 12px}
+#bko-skin .bs-head{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid rgba(214,178,74,.28);padding-bottom:9px;flex:0 0 auto}
+#bko-skin .bs-head b{color:#d6b24a;letter-spacing:.42em;font-size:clamp(13px,2vw,17px)}
+#bko-skin .bs-head span{color:#8a8f9a;font-size:11px;letter-spacing:.04em;flex:1}
+#bsClose{background:transparent;color:#d6b24a;border:1px solid rgba(214,178,74,.45);padding:4px 10px;font-size:11px;letter-spacing:.12em;cursor:pointer;border-radius:2px;white-space:nowrap}
+#bsClose em{font-style:normal;opacity:.6;margin-left:3px}
+#bsList{overflow:auto;padding:10px 2px 4px;flex:1 1 auto}
+#bko-skin .bs-row{display:flex;align-items:flex-start;gap:10px;padding:9px 2px 18px;border-bottom:1px dashed rgba(255,255,255,.07)}
+#bko-skin .bs-gun{width:118px;flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding-top:3px}
+#bko-skin .bs-gun b{color:#e6e9ef;font-size:13px;font-weight:600;letter-spacing:.04em}
+#bko-skin .bs-gun em{font-style:normal;font-size:10px;color:#7c828d}
+#bko-skin .bs-gun em.cur{color:#d6b24a}
+#bko-skin .bs-row.now{background:rgba(214,178,74,.07);box-shadow:inset 2px 0 0 #d6b24a}
+#bko-skin .bs-skins{display:flex;gap:8px;flex-wrap:wrap}
+#bko-skin .bs-sw{width:40px;height:34px;border:1px solid rgba(255,255,255,.16);border-radius:2px;cursor:pointer;padding:0;position:relative;outline:none}
+#bko-skin .bs-sw::after{content:attr(data-n);position:absolute;left:0;right:0;bottom:-13px;font-size:9px;color:#8a8f9a;letter-spacing:0;text-align:center}
+#bko-skin .bs-sw.on{border-color:#d6b24a;box-shadow:0 0 0 1px #d6b24a,0 0 10px rgba(214,178,74,.45)}
+#bko-skin .bs-sw.on::after{color:#d6b24a}
+#bko-skin .bs-foot{flex:0 0 auto;color:#6e737d;font-size:10.5px;letter-spacing:.03em;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
+#bko-skin-open{position:fixed;left:14px;bottom:46px;z-index:9000;background:rgba(10,11,14,.72);color:#d6b24a;border:1px solid rgba(214,178,74,.45);padding:5px 11px;font-size:12px;letter-spacing:.16em;cursor:pointer;border-radius:2px;font-family:system-ui,sans-serif}
+#bko-skin-open[hidden]{display:none}
+@media (max-height:430px){#bko-skin .bs-box{max-height:94vh;padding:10px 14px 8px}#bko-skin .bs-row{padding:5px 2px}#bko-skin .bs-sw{width:34px;height:28px}#bko-skin .bs-gun{width:100px}#bko-skin .bs-head b{font-size:13px;letter-spacing:.3em}}
+</style>
 </head>
 <body>
 <style>
@@ -29852,6 +29879,151 @@ var gunFillLight = new PointLight(16773596, 0.35, 1.5, 2);
 gunFillLight.position.set(-0.12, 0.22, 0.35);
 weaponRoot.add(gunFillLight);
 var currentWeaponModel = null;
+/* ===== BKO 枪皮引擎 r79 ===== */
+var BKO_SKIN_DEFS = {
+  stock: { name: "原厂", tint: null, rough: null, metal: null, tex: null, rep: 1, emissive: null, css: "linear-gradient(135deg,#9aa0a8 0%,#5a5f66 45%,#2f3338 100%)" },
+  sand: { name: "沙漠", tint: 0xd2bb91, rough: 0.76, metal: 0.12, tex: "camo", rep: 2, emissive: null, css: "linear-gradient(135deg,#dcc79b 0%,#b79b68 55%,#8a7043 100%)" },
+  urban: { name: "城市", tint: 0xaab6c6, rough: 0.66, metal: 0.22, tex: "camo", rep: 2, emissive: null, css: "linear-gradient(135deg,#c6cfdb 0%,#8b97a6 50%,#59636e 100%)" },
+  carbon: { name: "碳纤", tint: 0x8d939c, rough: 0.32, metal: 0.62, tex: "carbon", rep: 6, emissive: null, css: "repeating-linear-gradient(45deg,#3b3f45 0 4px,#21242a 4px 8px)" },
+  gold: { name: "赤金", tint: 0xe4c069, rough: 0.2, metal: 0.96, tex: null, rep: 1, emissive: 0x241a00, css: "linear-gradient(135deg,#f8e6ac 0%,#d9ad4f 45%,#87661c 100%)" },
+  blood: { name: "血纹", tint: 0xb32a22, rough: 0.52, metal: 0.3, tex: "camo", rep: 3, emissive: 0x160000, css: "linear-gradient(135deg,#cf3a2d 0%,#8d1a15 55%,#3a0805 100%)" },
+  neon: { name: "霓虹", tint: 0x86e4ff, rough: 0.36, metal: 0.55, tex: "stripe", rep: 2, emissive: 0x0a3a52, css: "linear-gradient(135deg,#9df4ff 0%,#3aa9ff 45%,#1a2a6b 100%)" }
+};
+var bkoSkinSel = {};
+try {
+  var __bkoSk = JSON.parse(localStorage.getItem("bko_skins_v1") || "{}");
+  if (__bkoSk && typeof __bkoSk === "object") bkoSkinSel = __bkoSk;
+} catch (e) { }
+var bkoTexCache = {};
+function bkoSkinTex(kind, rep) {
+  var key = kind + "@" + rep;
+  if (bkoTexCache[key]) return bkoTexCache[key];
+  var w = 256, cv = document.createElement("canvas");
+  cv.width = w; cv.height = w;
+  var g = cv.getContext("2d"), i, x, y, r;
+  if (kind === "camo") {
+    g.fillStyle = "#ebebeb"; g.fillRect(0, 0, w, w);
+    var tones = ["#cdcdcd", "#b8b8b8", "#f5f5f5", "#a4a4a4"];
+    for (i = 0; i < 64; i++) {
+      g.fillStyle = tones[i % tones.length];
+      x = Math.random() * w; y = Math.random() * w; r = 11 + Math.random() * 30;
+      g.beginPath(); g.ellipse(x, y, r, r * (0.5 + Math.random() * 0.7), Math.random() * 6.28, 0, 6.28); g.fill();
+    }
+  } else if (kind === "carbon") {
+    g.fillStyle = "#8c8c8c"; g.fillRect(0, 0, w, w);
+    var cell = 8;
+    for (y = 0; y < w; y += cell) for (x = 0; x < w; x += cell) {
+      g.fillStyle = (((x / cell) + (y / cell)) % 2 === 0) ? "#5d5d5d" : "#b8b8b8";
+      g.fillRect(x, y, cell - 1, cell - 1);
+    }
+  } else {
+    var lg = g.createLinearGradient(0, 0, 0, w);
+    lg.addColorStop(0, "#585858"); lg.addColorStop(0.5, "#f4f4f4"); lg.addColorStop(1, "#585858");
+    g.fillStyle = lg; g.fillRect(0, 0, w, w);
+    g.fillStyle = "rgba(255,255,255,.5)";
+    for (y = 0; y < w; y += 32) g.fillRect(0, y, w, 6);
+  }
+  var t = new CanvasTexture(cv);
+  t.wrapS = RepeatWrapping; t.wrapT = RepeatWrapping;
+  t.repeat.set(rep, rep);
+  bkoTexCache[key] = t;
+  return t;
+}
+var bkoPaintModel = function (model, wId) {
+  if (!model || !model.traverse) return;
+  var sid = bkoSkinSel[wId] || "stock";
+  var def = BKO_SKIN_DEFS[sid] || BKO_SKIN_DEFS.stock;
+  var tex = def.tex ? bkoSkinTex(def.tex, def.rep) : null;
+  model.traverse(function (o) {
+    if (!o.isMesh || !o.material) return;
+    if (o.userData.__bkoSid === sid) return;
+    o.userData.__bkoSid = sid;
+    if (!o.userData.__bkoOrig) {
+      var src0 = (Array.isArray(o.material) ? o.material : [o.material]).slice();
+      o.userData.__bkoOrig = src0;
+      o.userData.__bkoBase = src0.map(function (src) {
+        return {
+          color: src.color ? src.color.getHex() : 16777215,
+          map: src.map || null,
+          rough: src.roughness,
+          metal: src.metalness,
+          emissive: src.emissive ? src.emissive.getHex() : 0,
+          ei: src.emissiveIntensity
+        };
+      });
+    }
+    var origs = o.userData.__bkoOrig, bases = o.userData.__bkoBase;
+    var out = origs.map(function (src, idx) {
+      var b = bases[idx];
+      var m = src.clone();
+      m.userData = {};
+      if (sid === "stock") {
+        if (m.color && b.color != null) m.color.setHex(b.color);
+        m.map = b.map;
+        if (b.rough != null) m.roughness = b.rough;
+        if (b.metal != null) m.metalness = b.metal;
+        if (m.emissive) m.emissive.setHex(b.emissive || 0);
+        if (b.ei != null) m.emissiveIntensity = b.ei;
+      } else {
+        if (m.color) m.color.setHex(def.tint);
+        m.roughness = def.rough;
+        m.metalness = def.metal;
+        m.map = tex || b.map;
+        if (m.emissive) m.emissive.setHex(def.emissive || 0);
+        if (def.emissive) m.emissiveIntensity = 1;
+      }
+      m.needsUpdate = true;
+      return m;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+};
+function bkoApplySkin(wId) {
+  bkoPaintModel(currentWeaponModel, wId || currentWeapon);
+}
+window.__bkoSkinAPI = {
+  list: function () {
+    var out = {};
+    for (var k in BKO_SKIN_DEFS) out[k] = { name: BKO_SKIN_DEFS[k].name, css: BKO_SKIN_DEFS[k].css };
+    return out;
+  },
+  weapons: function () {
+    var a = [];
+    for (var k in WEAPONS) {
+      if (WEAPONS[k].price === undefined) continue;
+      a.push({ id: k, name: WEAPONS[k].shortName || WEAPONS[k].name, owned: !!ownedWeapons[k] });
+    }
+    return a;
+  },
+  get: function (wId) { return bkoSkinSel[wId] || "stock"; },
+  set: function (wId, sid) {
+    if (!BKO_SKIN_DEFS[sid]) return false;
+    bkoSkinSel[wId] = sid;
+    try { localStorage.setItem("bko_skins_v1", JSON.stringify(bkoSkinSel)); } catch (e) { }
+    if (wId === currentWeapon) bkoApplySkin(wId);
+    return true;
+  },
+  apply: bkoApplySkin,
+  current: function () { return currentWeapon; },
+  probe: function () {
+    var out = [];
+    if (currentWeaponModel) currentWeaponModel.traverse(function (o) {
+      if (!o.isMesh || !o.material) return;
+      var arr = Array.isArray(o.material) ? o.material : [o.material];
+      arr.forEach(function (m) {
+        out.push({
+          c: m.color ? m.color.getHexString() : "-",
+          m: m.metalness == null ? "-" : +m.metalness.toFixed(2),
+          r: m.roughness == null ? "-" : +m.roughness.toFixed(2),
+          map: m.map ? 1 : 0
+        });
+      });
+    });
+    return { id: currentWeapon, skin: bkoSkinSel[currentWeapon] || "stock", meshes: out.length, sample: out.slice(0, 4) };
+  },
+  all: function () { return JSON.parse(JSON.stringify(bkoSkinSel)); }
+};
+
 var flashSprite;
 var muzzleLight;
 function updateGameWeaponModel() {
@@ -29859,6 +30031,11 @@ function updateGameWeaponModel() {
   currentWeaponModel = buildWeaponMesh(currentWeapon, currentAttachments);
   currentWeaponModel.position.set(0, 0, 0);
   weaponRoot.add(currentWeaponModel);
+  try {
+    bkoPaintModel(currentWeaponModel, currentWeapon);
+    setTimeout(function () { if (currentWeaponModel) bkoPaintModel(currentWeaponModel, currentWeapon); }, 400);
+    setTimeout(function () { if (currentWeaponModel) bkoPaintModel(currentWeaponModel, currentWeapon); }, 1400);
+  } catch (e) { }
   if (!flashSprite) {
     const c = makeCanvas(128, 128), ctx = c.getContext("2d");
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -34701,7 +34878,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r78",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r79",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -34851,6 +35028,113 @@ window.__bkoReady=true;
     return { inGame: inGame, maskHidden: mask.hidden, btnDisplay: openBtn.style.display };
   };
 })();
+</script>
+<div id="bko-skin-status"></div>
+<div id="bko-skin" hidden>
+  <div class="bs-box">
+    <div class="bs-head">
+      <b>枪 械 皮 肤</b>
+      <span>点色块立即换肤 · 自动保存 · 全部免费</span>
+      <button id="bsClose" type="button">关闭 <em>V</em></button>
+    </div>
+    <div id="bsList"></div>
+    <div class="bs-foot">皮肤只改外观，不影响伤害/后坐力。换枪时自动套用该枪上次选的皮肤。</div>
+  </div>
+</div>
+<button id="bko-skin-open" type="button">枪 皮</button>
+<script>
+  (function () {
+    var panel = null, btn = null;
+    function el(id) { return document.getElementById(id); }
+    function build() {
+      var api = window.__bkoSkinAPI;
+      var host = el("bsList");
+      if (!api || !host) return;
+      var list = api.list(), ws = api.weapons(), cur = api.current();
+      host.innerHTML = "";
+      ws.forEach(function (w) {
+        var row = document.createElement("div");
+        row.className = "bs-row" + (w.id === cur ? " now" : "");
+        var gun = document.createElement("div");
+        gun.className = "bs-gun";
+        var nb = document.createElement("b");
+        nb.textContent = w.name;
+        gun.appendChild(nb);
+        var tag = document.createElement("em");
+        tag.className = "cur";
+        tag.textContent = api.get(w.id) ? list[api.get(w.id)].name : "原厂";
+        gun.appendChild(tag);
+        if (!w.owned) {
+          var em = document.createElement("em");
+          em.textContent = "未拥有（仍可预设）";
+          gun.appendChild(em);
+        }
+        row.appendChild(gun);
+        var bar = document.createElement("div");
+        bar.className = "bs-skins";
+        Object.keys(list).forEach(function (k) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "bs-sw" + (api.get(w.id) === k ? " on" : "");
+          b.style.background = list[k].css;
+          b.setAttribute("data-n", list[k].name);
+          b.title = w.name + " · " + list[k].name;
+          b.addEventListener("click", function () {
+            api.set(w.id, k);
+            Array.prototype.forEach.call(bar.children, function (x) { x.classList.remove("on"); });
+            b.classList.add("on");
+            tag.textContent = list[k].name;
+          });
+          bar.appendChild(b);
+        });
+        row.appendChild(bar);
+        host.appendChild(row);
+      });
+      var top = host.querySelector(".bs-row.now");
+      if (top && top.scrollIntoView) { try { top.scrollIntoView({ block: "center" }); } catch (e) { } }
+    }
+    function open() {
+      panel = el("bko-skin");
+      if (!panel) return;
+      build();
+      panel.hidden = false;
+    }
+    function close() { var p = el("bko-skin"); if (p) p.hidden = true; }
+    function toggle() { var p = el("bko-skin"); if (!p) return; p.hidden ? open() : close(); }
+    window.__bkoSkinOpen = open;
+    window.__bkoSkinClose = close;
+    window.__bkoSkinToggle = toggle;
+    function init() {
+      panel = el("bko-skin");
+      btn = el("bko-skin-open");
+      if (btn) btn.addEventListener("click", toggle);
+      var c = el("bsClose");
+      if (c) c.addEventListener("click", close);
+      document.addEventListener("keydown", function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var ae = document.activeElement;
+        if (ae && /input|textarea/i.test(ae.tagName)) return;
+        if (e.key === "v" || e.key === "V") { e.preventDefault(); toggle(); }
+      }, false);
+      setInterval(function () {
+        var p = el("bko-skin");
+        if (p && !p.hidden && !window.__bkoSkinAPI) close();
+        if (!btn) btn = el("bko-skin-open");
+        if (!btn) return;
+        var ing = false;
+        try {
+          var st = window.__bkoAnnState ? window.__bkoAnnState() : null;
+          ing = st ? !!st.inGame : (document.documentElement.classList.contains("bko-ingame") || (el("hud") && el("hud").classList.contains("on")) || (el("overlay") && el("overlay").classList.contains("hide")));
+        } catch (e) { }
+        btn.hidden = ing;
+      }, 400);
+      setTimeout(function () {
+        try { if (window.__bkoSkinAPI) window.__bkoSkinAPI.apply(); } catch (e) { }
+      }, 1500);
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+    else init();
+  })();
 </script>
 </body>
 </html>
