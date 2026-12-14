@@ -1,4 +1,4 @@
-const CACHE = 'bko-cache-v95';
+const CACHE = 'bko-cache-v96';
 const KEY = '/bko/index.html';
 
 self.addEventListener('install', function (e) {
