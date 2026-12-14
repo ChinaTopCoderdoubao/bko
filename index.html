@@ -34811,6 +34811,9 @@ window.__bkoAimClear = function () { AIM_ASSIST.test = null; return true; };
     "#tc .pause{left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:54px;height:54px;font-size:12px;}",
     "#tc .aa{left:calc(14px + env(safe-area-inset-left));top:calc(74px + env(safe-area-inset-top));width:54px;height:54px;font-size:12px;}",
     "html.bko-touch #hudCredits{top:calc(136px + env(safe-area-inset-top));}",
+    "html.bko-touch #overlay{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 0 calc(140px + env(safe-area-inset-bottom));}",
+    "html.bko-touch #menu-wait,html.bko-touch #menu-join{padding-bottom:8px;}",
+    "html.bko-touch #btnStart{padding:16px 44px;font-size:16px;letter-spacing:4px;}",
     "@media (max-height:560px){",
     "  html.bko-touch #overlay{justify-content:flex-start;overflow-y:auto;padding:10px 0 16px;}",
     "  html.bko-touch #overlay h1{font-size:30px;letter-spacing:5px;margin:0;}",
@@ -35348,7 +35351,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r92",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r93",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
