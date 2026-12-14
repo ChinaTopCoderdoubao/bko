@@ -35378,7 +35378,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r94",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r95",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35710,6 +35710,17 @@ window.__bkoReady=true;
   setTimeout(tidy, 1600);
   setTimeout(tidy, 4000);
   try { window.addEventListener("load", tidy); } catch (e) { }
+})();
+</script>
+
+<script>
+(function(){
+  try{
+    if(!('serviceWorker' in navigator)) return;
+    if(location.protocol!=='https:') return;
+    if(location.pathname.indexOf('/bko')!==0) return;
+    navigator.serviceWorker.register('/bko/sw.js').catch(function(){});
+  }catch(e){}
 })();
 </script>
 </body>
