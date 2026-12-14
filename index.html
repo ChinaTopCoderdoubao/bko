@@ -34602,11 +34602,38 @@ function animate() {
   }
   renderer.render(scene, camera);
 }
-addEventListener("resize", () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+function bkoViewportSize() {
+  var vv = window.visualViewport;
+  var w = (vv && vv.width > 0) ? vv.width : (document.documentElement.clientWidth || innerWidth);
+  var h = (vv && vv.height > 0) ? vv.height : (document.documentElement.clientHeight || innerHeight);
+  return { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) };
+}
+function bkoApplyViewport() {
+  try {
+    var s = bkoViewportSize();
+    var el = renderer.domElement;
+    if (el) { el.style.width = s.w + "px"; el.style.height = s.h + "px"; }
+    renderer.setSize(s.w, s.h, false);
+    camera.aspect = s.w / s.h;
+    camera.updateProjectionMatrix();
+    window.__bkoVP = s;
+  } catch (e) { }
+}
+window.__bkoApplyViewport = bkoApplyViewport;
+addEventListener("resize", function () { bkoApplyViewport(); });
+addEventListener("orientationchange", function () {
+  bkoApplyViewport();
+  setTimeout(bkoApplyViewport, 120);
+  setTimeout(bkoApplyViewport, 420);
 });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", function () { bkoApplyViewport(); });
+  window.visualViewport.addEventListener("scroll", function () { bkoApplyViewport(); });
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) setTimeout(bkoApplyViewport, 80);
+});
+setTimeout(bkoApplyViewport, 300);
 addEventListener("keydown", (e) => {
   if (inGame && document.pointerLockElement === renderer.domElement) {
     if (e.ctrlKey || e.metaKey) e.preventDefault();
@@ -35351,7 +35378,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r93",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r94",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
