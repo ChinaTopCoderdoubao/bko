@@ -860,6 +860,7 @@ html.bko-ingame #bko-ann-open{display:none}
   box-shadow:0 0 10px #ff3b30,0 0 20px rgba(255,40,30,.85)}
 /* 底部击杀特效：金色徽章 + 扑克牌上浮（照参考视频） */
 #kfxBottom{position:fixed;left:50%;bottom:132px;z-index:34;width:0;height:0;pointer-events:none}
+html.bko-touch #kfxBottom,html.bko-touch #kfxBottom *{display:none!important}
 #kfxBottom .rail{position:absolute;top:0;height:1px;width:158px;opacity:.9;z-index:0;
   background:linear-gradient(90deg,rgba(210,130,255,0) 0%,rgba(216,146,255,.55) 46%,rgba(255,132,226,.95) 100%)}
 #kfxBottom .rail.l{right:30px;transform:scaleX(-1)}
@@ -34993,17 +34994,6 @@ window.__bkoAimClear = function () { AIM_ASSIST.test = null; return true; };
     try { if (!localDead) toggleShop(); } catch (err) { }
   }, { passive: false });
 
-  var aaBtn = document.createElement("div");
-  aaBtn.className = "btn aa";
-  aaBtn.textContent = "辅瞄";
-  aaBtn.style.background = "rgba(90,150,210,.66)";
-  AIM_ASSIST.on = true;
-  aaBtn.addEventListener("pointerdown", function (e) {
-    e.preventDefault();
-    AIM_ASSIST.on = !AIM_ASSIST.on;
-    aaBtn.style.background = AIM_ASSIST.on ? "rgba(90,150,210,.66)" : "";
-  }, { passive: false });
-  wrap.appendChild(aaBtn);
 
   var pauseBtn = document.createElement("div");
   pauseBtn.className = "btn pause";
@@ -35260,9 +35250,24 @@ ui.codeInput.addEventListener("keydown", (e) => {
   }
 });
 document.getElementById("btnStart").addEventListener("click", () => {
-  if (NET.mode === "host") {
-    startGame();
+  if (NET.mode === "host") { startGame(); return; }
+  if (!NET.mode) {
+    NET.mode = "host";
+    try { startGame(); } catch (e) { if (window.__bkoDiag) window.__bkoDiag("开局失败 " + e.message); }
+    return;
   }
+  try {
+    var tip = document.getElementById("bkoStartTip");
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.id = "bkoStartTip";
+      tip.style.cssText = "position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:99998;background:rgba(10,12,16,.92);border:1px solid rgba(120,190,255,.5);color:#dbe9ff;padding:10px 16px;font-size:13px;border-radius:2px;pointer-events:none";
+      document.body.appendChild(tip);
+    }
+    tip.textContent = NET.mode === "client" ? "等待房主开始…" : "连接中，请稍候…";
+    tip.style.display = "block";
+    setTimeout(function () { tip.style.display = "none"; }, 2200);
+  } catch (e) { }
 });
 document.getElementById("btnResume").addEventListener("click", () => lockPointer());
 function quitRoom() {
@@ -35343,7 +35348,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r90",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r92",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
