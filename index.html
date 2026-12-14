@@ -35397,7 +35397,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r96",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r97",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35742,5 +35742,6 @@ window.__bkoReady=true;
   }catch(e){}
 })();
 </script>
+<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r97</div>
 </body>
 </html>
