@@ -743,6 +743,11 @@ html.bko-ingame #bko-ann-open{display:none}
     }
     if(!readyAt && el>22000 && !window.__bkoSkipShown){
       window.__bkoSkipShown=true;
+      if(window.__bkoNoGL && tip){
+        tip.textContent="这台电脑不支持 3D（WebGL 不可用），游戏无法在这里运行。请换一台有独立显卡的电脑，或在浏览器设置里开启硬件加速后重启浏览器。";
+        tip.style.color="#ffb4b4";
+        return;
+      }
       try{
         var sb=document.createElement("button");
         sb.textContent="已等待 "+Math.round(el/1000)+" 秒，点这里强进主菜单";
@@ -35410,7 +35415,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r101",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r102",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35758,7 +35763,7 @@ window.__bkoReady=true;
   }catch(e){}
 })();
 </script>
-<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r101</div>
+<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r102</div>
 <script>
 setTimeout(function () {
   try {
