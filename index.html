@@ -28857,7 +28857,29 @@ var TEAM_COLORS = {
 };
 var FFA_COLORS = [16766011, 13393384, 16749099, 2148759, 15754645, 8675063];
 var container = document.getElementById("app");
-var renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
+var renderer = (function () {
+  var tiers = [
+    { antialias: false, powerPreference: "high-performance", stencil: false },
+    { antialias: false, powerPreference: "default", stencil: false },
+    { antialias: false, stencil: false },
+    { antialias: false, stencil: false, failIfMajorPerformanceCaveat: false, alpha: false },
+    { antialias: false, stencil: false, alpha: false, failIfMajorPerformanceCaveat: false, desynchronized: true }
+  ];
+  var errs = [];
+  for (var i = 0; i < tiers.length; i++) {
+    try {
+      var r = new WebGLRenderer(tiers[i]);
+      window.__bkoGLTier = i;
+      window.__bkoGLErrs = errs.join(" | ");
+      return r;
+    } catch (e) {
+      errs.push("tier" + i + ":" + ((e && e.message) ? e.message : String(e)));
+    }
+  }
+  window.__bkoGLErrs = errs.join(" | ");
+  window.__bkoNoGL = true;
+  throw new Error("WebGL \u521D\u59CB\u5316\u5931\u8D25\uFF08\u5DF2\u5C1D\u8BD5 5 \u79CD\u53C2\u6570\uFF09\uFF1A" + window.__bkoGLErrs);
+})();
 renderer.setPixelRatio(1);
 window.__bkoSoft=(function(){
   try{
@@ -35415,7 +35437,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r102",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r103",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35763,7 +35785,7 @@ window.__bkoReady=true;
   }catch(e){}
 })();
 </script>
-<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r102</div>
+<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r103</div>
 <script>
 setTimeout(function () {
   try {
