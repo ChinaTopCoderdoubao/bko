@@ -728,18 +728,29 @@ html.bko-ingame #bko-ann-open{display:none}
     if(pct) pct.textContent=" "+p+"%";
 
     if(tip && !readyAt){
-      var m;
-      if(holdFrom===null){
-        m='正在下载游戏文件 ' + Math.round(el/1000) + 's…（整包约 12MB，压缩后约 5MB；机房/公共网络慢时需要等待）';
+      var m, sec=Math.round(el/1000);
+      if(!window.__bkoScriptStart){
+        m='正在下载并解析主脚本 ' + sec + 's…（还没开始执行；整包 12MB，压缩后约 5MB）';
+      }else if(!window.__bkoReady){
+        m='正在执行：' + (window.__bkoStage||'启动') + ' · ' + sec + 's';
       }else{
-        m='正在初始化 3D 场景 ' + Math.round(el/1000) + 's…';
+        m='正在收尾 ' + sec + 's…';
       }
+      if(window.__bkoGLErrs) m += '｜' + String(window.__bkoGLErrs).slice(0,160);
       if(m!==lastMsg){ lastMsg=m; tip.textContent=m; }
     }
 
     if(readyAt && holdFrom!==null){
       var need=Math.max(HOLD-(performance.now()-holdFrom), TAIL-(performance.now()-readyAt));
       if(need<=0 && (glOK || el>12000)){ finish(); return; }
+    }
+    if(!window.__bkoScriptStart && el>90000 && !window.__bkoCleared){
+      window.__bkoCleared=true;
+      if(tip){ tip.textContent='下载卡住了，正在清除本地缓存并重新下载…'; tip.style.color="#9fe6a0"; }
+      try{ if(window.caches) caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); }); }catch(e){}
+      try{ if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); }); }catch(e){}
+      setTimeout(function(){ location.reload(); }, 500);
+      return;
     }
     if(!readyAt && el>42000 && !window.__bkoSkipShown){
       window.__bkoSkipShown=true;
@@ -1101,7 +1112,8 @@ html.bko-touch #kfxBottom,html.bko-touch #kfxBottom *{display:none!important}
 </script>
 
 
-<script type="module">// node_modules/three/build/three.module.js
+<script type="module">window.__bkoScriptStart=1;window.__bkoStage="three.js 加载中";
+// node_modules/three/build/three.module.js
 var REVISION = "160";
 var MOUSE = { LEFT: 0, MIDDLE: 1, RIGHT: 2, ROTATE: 0, DOLLY: 1, PAN: 2 };
 var TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 };
@@ -28864,6 +28876,7 @@ var TEAM_COLORS = {
   red: { hex: 16739179, css: "#ff6b6b" }
 };
 var FFA_COLORS = [16766011, 13393384, 16749099, 2148759, 15754645, 8675063];
+window.__bkoStage="three.js 已就绪，开始建场景";
 var container = document.getElementById("app");
 var renderer = (function () {
   var tiers = [
@@ -35445,7 +35458,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r105",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r106",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35793,7 +35806,7 @@ window.__bkoReady=true;
   }catch(e){}
 })();
 </script>
-<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r105</div>
+<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r106</div>
 <script>
 setTimeout(function () {
   try {
