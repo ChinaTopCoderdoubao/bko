@@ -35398,7 +35398,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r98",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r99",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35739,10 +35739,28 @@ window.__bkoReady=true;
     if(!('serviceWorker' in navigator)) return;
     if(location.protocol!=='https:') return;
     if(location.pathname.indexOf('/bko')!==0) return;
-    navigator.serviceWorker.register('/bko/sw.js').catch(function(){});
+    navigator.serviceWorker.register('/bko/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      try { reg.update(); } catch (e) { }
+    }).catch(function () { });
   }catch(e){}
 })();
 </script>
-<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r98</div>
+<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r99</div>
+<script>
+setTimeout(function () {
+  try {
+    if (window.__bkoReady) return;
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;background:rgba(170,32,32,.94);color:#fff;padding:11px 18px;font-size:13px;letter-spacing:1px;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.6)';
+    d.textContent = '加载超过 40 秒？点这里强制重载';
+    d.onclick = function () {
+      try { navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }); } catch (e) { }
+      try { caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }); } catch (e) { }
+      setTimeout(function () { location.reload(); }, 700);
+    };
+    document.body.appendChild(d);
+  } catch (e) { }
+}, 40000);
+</script>
 </body>
 </html>
