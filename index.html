@@ -689,7 +689,8 @@ html.bko-ingame #bko-ann-open{display:none}
     glOK=!!gl;
   }catch(err){ glMsg=(err&&err.message)?err.message:String(err); }
   if(!glOK){
-    show('这台电脑的浏览器无法创建 WebGL 上下文'+(glMsg?('：'+glMsg):'')+'。请到 浏览器设置 → 系统 → 打开“使用硬件加速(图形加速)”，完全退出浏览器后重开；或换最新版 Chrome / Edge。');
+    show('这台电脑的浏览器无法创建 WebGL 上下文'+(glMsg?('：'+glMsg):'')+'。\n\n机房/远程桌面电脑常见原因：显卡驱动缺失、浏览器禁用硬件加速、或远程会话不支持 3D。\n解决办法：打开浏览器设置 → 系统 → 启用“使用硬件加速(图形加速)”并重启浏览器；或换一台带独立显卡的电脑。\n\n游戏仍可尝试进入（3D 画面会黑屏或报错）。');
+    window.__bkoNoGL=true;
   }
 
   /* ---------- F3 自检面板 ---------- */
@@ -729,7 +730,7 @@ html.bko-ingame #bko-ann-open{display:none}
     if(tip && !readyAt){
       var m;
       if(holdFrom===null){
-        m='正在下载游戏文件 ' + Math.round(el/1000) + 's…（整包约 12MB，压缩传输约 4.4MB，网络慢时需要等待）';
+        m='正在下载游戏文件 ' + Math.round(el/1000) + 's…（整包约 12MB，压缩后约 5MB；机房/公共网络慢时需要等待）';
       }else{
         m='正在初始化 3D 场景 ' + Math.round(el/1000) + 's…';
       }
@@ -738,8 +739,19 @@ html.bko-ingame #bko-ann-open{display:none}
 
     if(readyAt && holdFrom!==null){
       var need=Math.max(HOLD-(performance.now()-holdFrom), TAIL-(performance.now()-readyAt));
-      if(need<=0 && glOK){ finish(); return; }
+      if(need<=0 && (glOK || el>12000)){ finish(); return; }
     }
+    if(!readyAt && el>22000 && !window.__bkoSkipShown){
+      window.__bkoSkipShown=true;
+      try{
+        var sb=document.createElement("button");
+        sb.textContent="已等待 "+Math.round(el/1000)+" 秒，点这里强进主菜单";
+        sb.style.cssText="position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:100001;padding:12px 22px;font:600 14px system-ui,sans-serif;color:#04121f;background:linear-gradient(180deg,#a9d8ff,#5aa7e8);border:0;border-radius:4px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5)";
+        sb.onclick=function(){ try{ window.__bkoReady=true; }catch(e){} finish(); };
+        if(boot&&boot.parentNode) boot.appendChild(sb);
+      }catch(e){}
+    }
+    if(!readyAt && el>60000){ finish(); return; }
     if(el>GIVEUP && !warned && !readyAt){
       warned=true;
       if(tip) tip.textContent='还在准备中（已 ' + Math.round(el/1000) + ' 秒）。如果一直停在这里，按 F3 查看自检信息。';
@@ -35398,7 +35410,7 @@ window.addEventListener("keydown",function(e){
   }
 },true);
 window.__bkoDebug=function(){
-  var d={build:"r99",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
+  var d={build:"r100",frames:-1,calls:-1,tris:-1,gpu:"?",ver:"?",size:[0,0]};
   try{
     d.frames=renderer.info.render.frame; d.calls=renderer.info.render.calls; d.tris=renderer.info.render.triangles;
     var gl=renderer.getContext();
@@ -35745,7 +35757,7 @@ window.__bkoReady=true;
   }catch(e){}
 })();
 </script>
-<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r99</div>
+<div id="bkoVer" style="position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(3px + env(safe-area-inset-bottom));z-index:45;font:600 10px/1 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:1.2px;color:rgba(150,200,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;-webkit-user-select:none;user-select:none">r100</div>
 <script>
 setTimeout(function () {
   try {
