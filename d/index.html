@@ -93,19 +93,19 @@ body:before{
       <span>单文件 <b>免安装</b></span>
     </div>
 
-    <a class="btn fast" id="fast" href="https://testingcf.jsdelivr.net/gh/bko-cn/bko@3f497e15c20edf73c1afc0e16f89e7f7e6b01bbd/BLACKOUT-SWAT-r108.zip">
+    <button class="btn fast" id="fastHtml">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-      <span>高速下载 · 3.4 MB · 约 13 秒</span>
-    </a>
+      <span id="fhText">高速下载 · 8.7 MB · 约 3 秒</span>
+    </button>
     <div class="hint" style="margin-top:10px">
-      下载到的是压缩包，右键 → <em>全部解压缩</em>，双击里面的 <em>BLACKOUT-SWAT.html</em>
+      存下来就是 <em>BLACKOUT-SWAT版.html</em>，双击直接玩，<em>不用解压</em>
     </div>
     <div class="hint" style="margin-top:4px">
-      高速线走不通？<a id="fb2" href="https://gcore.jsdelivr.net/gh/bko-cn/bko@3f497e15c20edf73c1afc0e16f89e7f7e6b01bbd/BLACKOUT-SWAT-r108.zip" style="color:#8fc0ea;text-decoration:underline">换备用节点</a>
+      快线走不通？<a id="fb2" href="https://gcore.jsdelivr.net/gh/bko-cn/bko@3f497e15c20edf73c1afc0e16f89e7f7e6b01bbd/BLACKOUT-SWAT-r108.zip" style="color:#8fc0ea;text-decoration:underline">换压缩包（3.4 MB，需解压）</a>
     </div>
 
     <button class="btn2" id="dl" style="border-style:dashed">
-      <span id="dlText">直接下载 .html（8.7 MB，较慢）</span>
+      <span id="dlText">慢速直接下载（走 GitHub，可能要 5 分钟）</span>
     </button>
     <div class="bar" id="bar"><i></i></div>
 
@@ -119,7 +119,7 @@ body:before{
     </div>
 
     <div class="steps">
-      <div><span>1</span>高速下载得到压缩包，先<em>解压</em>，再用 <em>Chrome</em> 或 <em>Edge</em> 双击打开</div>
+      <div><span>1</span>点绿色按钮，几秒下完，用 <em>Chrome</em> 或 <em>Edge</em> 双击打开</div>
       <div><span>2</span>不要用 360 的“兼容模式”，那是 IE 内核，跑不起来 3D</div>
       <div><span>3</span>进游戏后点一下画面，鼠标被锁住才算正式开始</div>
     </div>
@@ -152,6 +152,64 @@ body:before{
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 4000);
   }
+
+  // 快线：jsDelivr 镜像（仓库里存了一份 .txt 副本，jsDelivr 只拦 .html），拿字节流存成 .html
+  var TOTAL = 9134114;
+  var MIRRORS = [
+    'https://testingcf.jsdelivr.net/gh/bko-cn/bko@dcfee564768065128bd31825f2ab9810d3207ce5/g.txt',
+    'https://gcore.jsdelivr.net/gh/bko-cn/bko@dcfee564768065128bd31825f2ab9810d3207ce5/g.txt'
+  ];
+  var fhBtn = document.getElementById('fastHtml');
+  var fhTxt = document.getElementById('fhText');
+
+  function fhReset(){
+    fhBtn.disabled = false;
+    fhTxt.textContent = '再下一次';
+    bar.classList.remove('on');
+    fill.style.width = '0';
+  }
+
+  function fhDone(b){
+    save(b);
+    fill.style.width = '100%';
+    fhTxt.textContent = '已开始保存';
+    setTimeout(fhReset, 3000);
+  }
+
+  function fhTry(i){
+    if (i >= MIRRORS.length){
+      fhTxt.textContent = '快线失败了，用下面的慢速下载';
+      fhBtn.disabled = false;
+      bar.classList.remove('on');
+      fill.style.width = '0';
+      return;
+    }
+    fhTxt.textContent = i === 0 ? '正在连接…' : '换节点重试…';
+    fetch(MIRRORS[i], { cache: 'default' })
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.body || !r.body.getReader) return r.blob().then(fhDone);
+        var reader = r.body.getReader(), chunks = [], got = 0;
+        return (function pump(){
+          return reader.read().then(function(x){
+            if (x.done) return fhDone(new Blob(chunks, { type: 'text/html' }));
+            chunks.push(x.value); got += x.value.length;
+            fill.style.width = Math.min(99, got / TOTAL * 100) + '%';
+            fhTxt.textContent = '已获取 ' + (Math.round(got / 1048576 * 10) / 10) + ' / 8.7 MB';
+            return pump();
+          });
+        })();
+      })
+      .catch(function(){ fhTry(i + 1); });
+  }
+
+  if (fhBtn) fhBtn.addEventListener('click', function(){
+    if (fhBtn.disabled) return;
+    fhBtn.disabled = true;
+    bar.classList.add('on');
+    fill.style.width = '0';
+    fhTry(0);
+  });
 
   // 同源：直接让浏览器原生下载，最稳，有系统下载进度
   // 跨域：才走 fetch 流式读取；进度只报已获取多少 MB，不拿压缩后长度算百分比
