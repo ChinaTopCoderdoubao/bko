@@ -52,7 +52,10 @@ body:before{
   color:#04121f;background:linear-gradient(180deg,#a9d8ff,#4f9fe0);
   box-shadow:0 10px 28px rgba(79,159,224,.32),inset 0 1px 0 rgba(255,255,255,.5);
   transition:transform .12s,box-shadow .2s,filter .2s;
+  text-decoration:none;
 }
+.btn.fast{background:linear-gradient(180deg,#b8f0c8,#4fc978);color:#04160b;box-shadow:0 10px 28px rgba(79,201,120,.32),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.fast:hover{box-shadow:0 14px 34px rgba(79,201,120,.42)}
 .btn:hover{filter:brightness(1.07);box-shadow:0 14px 34px rgba(79,159,224,.42)}
 .btn:active{transform:translateY(1px)}
 .btn[disabled]{cursor:default;filter:grayscale(.45) brightness(.85)}
@@ -90,9 +93,19 @@ body:before{
       <span>单文件 <b>免安装</b></span>
     </div>
 
-    <button class="btn" id="dl">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
-      <span id="dlText">下载最新版本地版</span>
+    <a class="btn fast" id="fast" href="https://testingcf.jsdelivr.net/gh/ChinaTopCoderdoubao/bko@3f497e15c20edf73c1afc0e16f89e7f7e6b01bbd/BLACKOUT-SWAT-r108.zip">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      <span>高速下载 · 3.4 MB · 约 13 秒</span>
+    </a>
+    <div class="hint" style="margin-top:10px">
+      下载到的是压缩包，右键 → <em>全部解压缩</em>，双击里面的 <em>BLACKOUT-SWAT.html</em>
+    </div>
+    <div class="hint" style="margin-top:4px">
+      高速线走不通？<a id="fb2" href="https://gcore.jsdelivr.net/gh/ChinaTopCoderdoubao/bko@3f497e15c20edf73c1afc0e16f89e7f7e6b01bbd/BLACKOUT-SWAT-r108.zip" style="color:#8fc0ea;text-decoration:underline">换备用节点</a>
+    </div>
+
+    <button class="btn2" id="dl" style="border-style:dashed">
+      <span id="dlText">直接下载 .html（8.7 MB，较慢）</span>
     </button>
     <div class="bar" id="bar"><i></i></div>
 
@@ -106,7 +119,7 @@ body:before{
     </div>
 
     <div class="steps">
-      <div><span>1</span>下载后用 <em>Chrome</em> 或 <em>Edge</em> 打开（右键 → 打开方式）</div>
+      <div><span>1</span>高速下载得到压缩包，先<em>解压</em>，再用 <em>Chrome</em> 或 <em>Edge</em> 双击打开</div>
       <div><span>2</span>不要用 360 的“兼容模式”，那是 IE 内核，跑不起来 3D</div>
       <div><span>3</span>进游戏后点一下画面，鼠标被锁住才算正式开始</div>
     </div>
