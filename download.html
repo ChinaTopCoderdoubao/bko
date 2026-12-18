@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#0b0e13" />
+<title>BLACKOUT SWAT · 下载</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:#0b0e13;color:#e8eef5;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:24px;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(720px 420px at 12% 8%,rgba(77,171,247,.16),transparent 70%),
+    radial-gradient(760px 460px at 88% 92%,rgba(255,107,107,.15),transparent 70%),
+    repeating-linear-gradient(180deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);
+}
+.wrap{position:relative;z-index:1;width:100%;max-width:560px}
+.card{
+  background:rgba(18,23,31,.86);
+  border:1px solid rgba(120,150,180,.18);
+  border-radius:6px;
+  padding:38px 30px 30px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04);
+  backdrop-filter:blur(8px);
+}
+.brand{
+  font-size:clamp(28px,7vw,42px);font-weight:800;letter-spacing:.22em;
+  line-height:1.1;text-align:center;
+  background:linear-gradient(180deg,#dceaf8 0%,#8fb4d6 60%,#5f7d99 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 40px rgba(120,180,255,.25);
+}
+.sub{
+  text-align:center;margin-top:10px;font-size:11px;letter-spacing:.42em;
+  color:#5d7288;text-transform:uppercase;
+}
+.rule{height:1px;margin:26px 0 22px;background:linear-gradient(90deg,transparent,rgba(120,160,200,.3),transparent)}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:#7d90a5;margin-bottom:20px;font-variant-numeric:tabular-nums}
+.meta b{color:#b9cde0;font-weight:600}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:100%;padding:17px 20px;border:0;border-radius:4px;cursor:pointer;
+  font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.08em;
+  color:#04121f;background:linear-gradient(180deg,#a9d8ff,#4f9fe0);
+  box-shadow:0 10px 28px rgba(79,159,224,.32),inset 0 1px 0 rgba(255,255,255,.5);
+  transition:transform .12s,box-shadow .2s,filter .2s;
+}
+.btn:hover{filter:brightness(1.07);box-shadow:0 14px 34px rgba(79,159,224,.42)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{cursor:default;filter:grayscale(.45) brightness(.85)}
+.btn .ico{width:18px;height:18px;flex:0 0 auto}
+.btn2{
+  display:flex;align-items:center;justify-content:center;width:100%;
+  margin-top:12px;padding:14px 20px;border-radius:4px;cursor:pointer;
+  font-family:inherit;font-size:14px;font-weight:600;letter-spacing:.06em;
+  color:#a8c4dd;background:rgba(255,255,255,.035);
+  border:1px solid rgba(120,160,200,.28);text-decoration:none;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.btn2:hover{background:rgba(120,180,240,.1);color:#d5e8fa;border-color:rgba(120,180,240,.45)}
+.hint{margin-top:18px;font-size:12px;line-height:1.85;color:#68798c;text-align:center}
+.hint em{color:#8fa6bd;font-style:normal}
+.steps{margin-top:22px;border-top:1px solid rgba(120,150,180,.13);padding-top:18px}
+.steps div{display:flex;gap:10px;font-size:12.5px;line-height:1.7;color:#7d90a5;margin-bottom:9px}
+.steps span{flex:0 0 18px;height:18px;border-radius:50%;background:rgba(120,180,240,.14);color:#8fc0ea;font-size:11px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.foot{text-align:center;margin-top:22px;font-size:10.5px;letter-spacing:.24em;color:#3f4f60}
+.bar{height:2px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:14px;display:none}
+.bar.on{display:block}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4f9fe0,#a9d8ff);transition:width .2s}
+@media(max-width:420px){.card{padding:30px 20px 24px}.meta{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="brand">BLACKOUT</div>
+    <div class="sub">Tactical Shooting Training</div>
+    <div class="rule"></div>
+    <div class="meta">
+      <span>版本 <b id="ver">r108</b></span>
+      <span>大小 <b id="size">8.71 MB</b></span>
+      <span>单文件 <b>免安装</b></span>
+    </div>
+
+    <button class="btn" id="dl">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+      <span id="dlText">下载最新版本地版</span>
+    </button>
+    <div class="bar" id="bar"><i></i></div>
+
+    <a class="btn2" id="play" href="index.html">在浏览器里直接玩</a>
+
+    <div class="hint">
+      下载得到一个 <em>.html</em> 文件，双击就能玩，<em>不需要联网</em>
+    </div>
+
+    <div class="steps">
+      <div><span>1</span>下载后用 <em>Chrome</em> 或 <em>Edge</em> 打开（右键 → 打开方式）</div>
+      <div><span>2</span>不要用 360 的“兼容模式”，那是 IE 内核，跑不起来 3D</div>
+      <div><span>3</span>进游戏后点一下画面，鼠标被锁住才算正式开始</div>
+    </div>
+
+    <div class="foot">BLACKOUT / DUST II</div>
+  </div>
+</div>
+<script>
+(function(){
+  var VER = 'r108';
+  var SAME = location.pathname.indexOf('/bko/') > -1;
+  var URL_GAME = SAME ? './index.html' : 'https://chinatopcoderdoubao.github.io/bko/index.html';
+  var FILE_NAME = 'BLACKOUT-SWAT版.html';
+
+  var btn = document.getElementById('dl');
+  var txt = document.getElementById('dlText');
+  var bar = document.getElementById('bar');
+  var fill = bar.querySelector('i');
+  var play = document.getElementById('play');
+
+  document.getElementById('ver').textContent = VER;
+  if (!SAME) play.href = URL_GAME;
+
+  function save(blob){
+    var u = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = u; a.download = FILE_NAME;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 4000);
+  }
+
+  // 先尝试流式下载并显示进度；不支持或被拦就直接跳转让浏览器自己存
+  btn.addEventListener('click', function(){
+    if (btn.disabled) return;
+    btn.disabled = true;
+    txt.textContent = '正在准备…';
+    bar.classList.add('on');
+
+    var done = false;
+    function fallback(){ if (done) return; done = true; location.href = URL_GAME; }
+
+    if (!window.fetch || typeof ReadableStream === 'undefined') { fallback(); return; }
+
+    fetch(URL_GAME, { cache: 'no-store' })
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var total = Number(r.headers.get('content-length')) || 0;
+        if (!r.body || !r.body.getReader) return r.blob().then(save);
+        var reader = r.body.getReader();
+        var chunks = [], got = 0;
+        return (function pump(){
+          return reader.read().then(function(x){
+            if (x.done){
+              var b = new Blob(chunks, { type: 'text/html' });
+              save(b);
+              txt.textContent = '已开始下载';
+              fill.style.width = '100%';
+              setTimeout(function(){ btn.disabled = false; txt.textContent = '再下一次'; }, 2500);
+              return;
+            }
+            chunks.push(x.value); got += x.value.length;
+            if (total){ fill.style.width = Math.min(100, got / total * 100) + '%'; }
+            else { fill.style.width = Math.min(96, got / 9134153 * 100) + '%'; }
+            txt.textContent = '下载中 ' + Math.round(got / 1048576 * 10) / 10 + ' MB';
+            return pump();
+          });
+        })();
+      })
+      .catch(function(){ fallback(); });
+  });
+})();
+</script>
+</body>
+</html>
