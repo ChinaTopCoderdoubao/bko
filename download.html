@@ -101,6 +101,9 @@ body:before{
     <div class="hint">
       下载得到一个 <em>.html</em> 文件，双击就能玩，<em>不需要联网</em>
     </div>
+    <div class="hint" style="margin-top:6px">
+      下载没反应？<a id="fb" href="index.html" style="color:#8fc0ea;text-decoration:underline">点这里直接打开游戏</a>
+    </div>
 
     <div class="steps">
       <div><span>1</span>下载后用 <em>Chrome</em> 或 <em>Edge</em> 打开（右键 → 打开方式）</div>
@@ -125,6 +128,8 @@ body:before{
   var play = document.getElementById('play');
 
   document.getElementById('ver').textContent = VER;
+  var fb = document.getElementById('fb');
+  if (!SAME) fb.href = URL_GAME;
   if (!SAME) play.href = URL_GAME;
 
   function save(blob){
@@ -135,44 +140,68 @@ body:before{
     setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 4000);
   }
 
-  // 先尝试流式下载并显示进度；不支持或被拦就直接跳转让浏览器自己存
+  // 同源：直接让浏览器原生下载，最稳，有系统下载进度
+  // 跨域：才走 fetch 流式读取；进度只报已获取多少 MB，不拿压缩后长度算百分比
   btn.addEventListener('click', function(){
     if (btn.disabled) return;
     btn.disabled = true;
-    txt.textContent = '正在准备…';
     bar.classList.add('on');
 
+    if (SAME) {
+      txt.textContent = '已开始下载';
+      fill.style.width = '100%';
+      var a = document.createElement('a');
+      a.href = './index.html';
+      a.download = FILE_NAME;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){
+        btn.disabled = false;
+        txt.textContent = '再下一次';
+        bar.classList.remove('on');
+        fill.style.width = '0';
+      }, 3000);
+      return;
+    }
+
+    txt.textContent = '正在准备…';
     var done = false;
     function fallback(){ if (done) return; done = true; location.href = URL_GAME; }
 
     if (!window.fetch || typeof ReadableStream === 'undefined') { fallback(); return; }
+    setTimeout(function(){ if (!done) fallback(); }, 45000);
 
     fetch(URL_GAME, { cache: 'no-store' })
       .then(function(r){
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        var total = Number(r.headers.get('content-length')) || 0;
-        if (!r.body || !r.body.getReader) return r.blob().then(save);
+        if (!r.body || !r.body.getReader) return r.blob().then(finish);
         var reader = r.body.getReader();
         var chunks = [], got = 0;
         return (function pump(){
           return reader.read().then(function(x){
-            if (x.done){
-              var b = new Blob(chunks, { type: 'text/html' });
-              save(b);
-              txt.textContent = '已开始下载';
-              fill.style.width = '100%';
-              setTimeout(function(){ btn.disabled = false; txt.textContent = '再下一次'; }, 2500);
-              return;
-            }
+            if (x.done){ return finish(new Blob(chunks, { type: 'text/html' })); }
             chunks.push(x.value); got += x.value.length;
-            if (total){ fill.style.width = Math.min(100, got / total * 100) + '%'; }
-            else { fill.style.width = Math.min(96, got / 9134153 * 100) + '%'; }
-            txt.textContent = '下载中 ' + Math.round(got / 1048576 * 10) / 10 + ' MB';
+            fill.style.width = Math.min(97, got / 9134153 * 100) + '%';
+            txt.textContent = '已获取 ' + (Math.round(got / 1048576 * 10) / 10) + ' / 8.7 MB';
             return pump();
           });
         })();
       })
       .catch(function(){ fallback(); });
+
+    function finish(b){
+      done = true;
+      save(b);
+      fill.style.width = '100%';
+      txt.textContent = '已开始下载';
+      setTimeout(function(){
+        btn.disabled = false;
+        txt.textContent = '再下一次';
+        bar.classList.remove('on');
+        fill.style.width = '0';
+      }, 3000);
+    }
   });
 })();
 </script>
