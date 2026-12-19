@@ -688,42 +688,129 @@ html.bko-ingame #bko-ann-open{display:none}
 </head>
 <body>
 <style>
-#bko-boot{position:fixed;inset:0;z-index:99999;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;font-family:"HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;transition:opacity .55s ease}
-#bko-boot.done{opacity:0;pointer-events:none}
-#bko-boot:before{content:"";position:absolute;inset:-10%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px);opacity:.45;pointer-events:none;animation:bkoScan 7s linear infinite}
-#bko-boot:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,transparent 30%,rgba(0,0,0,.85) 88%);pointer-events:none}
-@keyframes bkoScan{0%{transform:translateY(0)}100%{transform:translateY(4px)}}
-#bko-boot .stage{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:24px;transform:translateY(-3vh)}
-#bko-boot .rstar{width:186px;height:171px;opacity:0;transform:scale(.8);animation:bkoReveal 2.6s cubic-bezier(.16,.84,.28,1) forwards,bkoFlick 5.2s .4s steps(1,end) infinite}
-#bko-boot .rstar svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 22px rgba(245,190,90,.45))}
-@keyframes bkoReveal{0%{opacity:0;transform:scale(.78) rotate(-8deg);filter:blur(9px)}45%{opacity:1;filter:blur(1.5px)}70%{transform:scale(1.03) rotate(0);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0);filter:blur(0)}}
-@keyframes bkoFlick{0%,90%,100%{opacity:1}91%{opacity:.55}92%{opacity:1}96%{opacity:.7}97%{opacity:1}}
-#bko-boot .word{font:800 26px/1 "Rajdhani","HarmonyOS Sans SC",system-ui,sans-serif;letter-spacing:13px;color:#f2e6cf;text-indent:13px;opacity:0;animation:bkoFadeUp .9s 1.5s ease forwards}
-#bko-boot .sub{font:600 10px/1 ui-monospace,monospace;letter-spacing:6px;color:#8b7a55;text-indent:6px;opacity:0;animation:bkoFadeUp .9s 1.9s ease forwards}
-@keyframes bkoFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-#bko-boot .foot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 0 0}
-#bko-boot .line{position:relative;height:2px;background:rgba(255,255,255,.08);overflow:hidden}
-#bko-boot .line i{position:absolute;top:0;left:0;height:100%;width:38%;background:linear-gradient(90deg,rgba(245,190,90,0),#f0b445,#fff0c9,#f0b445,rgba(245,190,90,0));animation:bkoSweep 1.5s infinite cubic-bezier(.45,.05,.55,.95)}
-@keyframes bkoSweep{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
-#bko-boot .ldrow{display:flex;align-items:center;justify-content:space-between;padding:10px 22px;font:600 10px/1 ui-monospace,monospace;letter-spacing:4px;color:#9a8a68}
-#bko-boot .ldrow em{font-style:normal;color:#f0b445}
-#bko-boot .tip{position:absolute;left:0;right:0;bottom:44px;z-index:2;font-size:11px;letter-spacing:1px;color:#4c4436;text-align:center;line-height:1.8;padding:0 20px}
-#bko-err{position:absolute;z-index:6;display:none;left:50%;transform:translateX(-50%);bottom:86px;width:min(820px,92vw);max-height:42vh;overflow:auto;padding:12px 14px;border:1px solid #4a1f24;background:#160c0e;color:#ff9aa1;font:12px/1.6 Consolas,monospace;white-space:pre-wrap;border-radius:6px}
+#bko-boot{position:fixed;inset:0;z-index:99999;overflow:hidden;color:#cfe9f2;background:radial-gradient(circle at 50% 42%,#0a1520 0%,#04070b 55%,#000 100%);font-family:"HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;transition:opacity .5s ease,filter .5s ease}
+#bko-boot.done{opacity:0;pointer-events:none;filter:blur(8px)}
+#bko-boot .grid{position:absolute;inset:-8%;background-image:linear-gradient(rgba(64,220,255,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(64,220,255,.13) 1px,transparent 1px);background-size:58px 58px;animation:gridRun 3.4s linear infinite;-webkit-mask-image:radial-gradient(circle at 50% 48%,#000 0%,rgba(0,0,0,.5) 40%,transparent 80%);mask-image:radial-gradient(circle at 50% 48%,#000 0%,rgba(0,0,0,.5) 40%,transparent 80%);opacity:.9}
+@keyframes gridRun{0%{background-position:0 0,0 0}100%{background-position:58px 58px,58px 58px}}
+#bko-boot .vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 44%,rgba(64,220,255,.20),transparent 44%),radial-gradient(circle at 50% 50%,transparent 42%,rgba(0,0,0,.62) 92%)}
+#bko-boot .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.04) 0 1px,transparent 1px 4px);opacity:.5}
+#bko-boot .beam{position:absolute;left:0;right:0;height:130px;top:-150px;pointer-events:none;background:linear-gradient(to bottom,transparent,rgba(64,220,255,.09),transparent);animation:beamRun 4.6s linear infinite}
+@keyframes beamRun{0%{top:-150px}100%{top:100%}}
+#bko-boot .c{position:absolute;width:28px;height:28px;border:2px solid rgba(64,220,255,.5);pointer-events:none}
+#bko-boot .c.tl{left:22px;top:22px;border-right:0;border-bottom:0}
+#bko-boot .c.tr{right:22px;top:22px;border-left:0;border-bottom:0}
+#bko-boot .c.bl{left:22px;bottom:22px;border-right:0;border-top:0}
+#bko-boot .c.br{right:22px;bottom:22px;border-left:0;border-top:0}
+#bko-boot .side{position:absolute;top:50%;transform:translateY(-50%);font:600 9.5px/2.2 ui-monospace,Consolas,monospace;letter-spacing:2.5px;color:rgba(120,190,215,.5);pointer-events:none;z-index:4}
+#bko-boot .side b{color:rgba(64,220,255,.8);font-weight:700}
+#bko-boot .side i{font-style:normal;color:#9fd8e8}
+#bko-boot .side.l{left:26px}
+#bko-boot .side.r{right:26px;text-align:right}
+#bko-boot .stage{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;z-index:3}
+#bko-boot .coreWrap{position:relative;width:min(480px,72vw);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+#bko-boot .coreWrap canvas{position:absolute;inset:0;width:100%;height:100%}
+#bko-boot .coreTxt{position:relative;text-align:center;pointer-events:none;transition:opacity .35s ease}
+#bko-boot.armed .coreTxt{opacity:0}
+#bko-boot .coreTxt em{display:block;font:800 clamp(34px,6.4vw,56px)/1 ui-monospace,Consolas,monospace;font-style:normal;letter-spacing:2px;color:#eafcff;text-shadow:0 0 26px rgba(64,220,255,.8),0 0 64px rgba(64,220,255,.35)}
+#bko-boot .coreTxt span{display:block;margin-top:9px;font:600 9px/1 ui-monospace,monospace;letter-spacing:7px;color:rgba(120,200,225,.65);text-indent:7px}
+#bko-boot .word{margin-top:14px;font:800 clamp(19px,3.2vw,28px)/1 "Rajdhani",system-ui,sans-serif;letter-spacing:14px;color:#e8f7ff;text-indent:14px;text-shadow:0 0 26px rgba(64,220,255,.5);opacity:0;animation:bkoUp .9s .3s ease forwards}
+#bko-boot .sub{font:600 9px/1 ui-monospace,monospace;letter-spacing:6px;color:rgba(110,175,200,.6);text-indent:6px;opacity:0;animation:bkoUp .9s .55s ease forwards;margin-top:8px}
+@keyframes bkoUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+#bko-boot .enter{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.92);z-index:8;display:none;padding:17px 48px;border:1px solid rgba(64,220,255,.85);background:rgba(6,26,36,.85);color:#eafcff;font:700 15px/1 ui-monospace,monospace;letter-spacing:9px;text-indent:9px;cursor:pointer;opacity:0;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.9,.3,1.5),background .25s;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:enterPulse 1.8s ease-in-out infinite}
+#bko-boot .enter.on{display:block;opacity:1;transform:translate(-50%,-50%) scale(1)}
+#bko-boot .enter:hover{background:rgba(12,52,68,.95);letter-spacing:11px;text-indent:11px}
+@keyframes enterPulse{0%,100%{box-shadow:0 0 0 0 rgba(64,220,255,.45),inset 0 0 22px rgba(64,220,255,.18)}50%{box-shadow:0 0 30px 7px rgba(64,220,255,.26),inset 0 0 36px rgba(64,220,255,.36)}}
+#bko-boot .foot{position:absolute;left:0;right:0;bottom:0;z-index:4}
+#bko-boot .line{position:relative;height:2px;background:rgba(255,255,255,.07);overflow:hidden}
+#bko-boot .line i{position:absolute;top:0;left:0;height:100%;width:34%;background:linear-gradient(90deg,rgba(64,220,255,0),#40dcff,#eafcff,#40dcff,rgba(64,220,255,0));animation:bkoSweep 1.4s infinite cubic-bezier(.45,.05,.55,.95)}
+@keyframes bkoSweep{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+#bko-boot .ldrow{display:flex;align-items:center;justify-content:space-between;padding:9px 26px;font:600 9.5px/1 ui-monospace,monospace;letter-spacing:3.5px;color:rgba(120,190,215,.7)}
+#bko-boot .ldrow em{font-style:normal;color:#40dcff}
+#bko-boot .tip{position:absolute;left:0;right:0;bottom:42px;z-index:4;font-size:11px;letter-spacing:1px;color:rgba(120,170,190,.55);text-align:center;line-height:1.8;padding:0 20px}
+#bko-err{position:absolute;z-index:9;display:none;left:50%;transform:translateX(-50%);bottom:86px;width:min(820px,92vw);max-height:42vh;overflow:auto;padding:12px 14px;border:1px solid #4a1f24;background:#160c0e;color:#ff9aa1;font:12px/1.6 Consolas,monospace;white-space:pre-wrap;border-radius:6px}
 </style>
 <script>window.__bkoT0=performance.now();</script>
 <div id="bko-boot">
+  <div class="grid"></div>
+  <div class="vign"></div>
+  <div class="scan"></div>
+  <div class="beam"></div>
+  <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+  <div class="side l">
+    <div><b>SYS</b> <i id="dSys">BOOT</i></div>
+    <div><b>MEM</b> <i id="dMem">1.6G</i></div>
+    <div><b>THR</b> <i id="dThr">08</i></div>
+  </div>
+  <div class="side r">
+    <div><b>VER</b> <i>v119</i></div>
+    <div><b>T+</b> <i id="dT">0.0s</i></div>
+    <div><b>LINK</b> <i id="dLink">STANDBY</i></div>
+  </div>
   <div class="stage">
-    <div class="rstar"><svg viewBox="0 0 216 198.8" aria-hidden="true"><path d="m 214.5,197.4 c -1,1 -2.1,1.5 -3.5,1.5 -1.4,0 -2.5,-0.5 -3.5,-1.5 -1,-1 -1.4,-2.1 -1.4,-3.5 0,-1.4 0.5,-2.5 1.4,-3.5 1,-1 2.1,-1.4 3.5,-1.4 1.4,0 2.5,0.5 3.5,1.4 1,1 1.5,2.1 1.5,3.5 0,1.3 -0.5,2.5 -1.5,3.5 z m -6.5,-6.5 c -0.8,0.8 -1.2,1.8 -1.2,3 0,1.2 0.4,2.2 1.2,3 0.8,0.8 1.8,1.3 3,1.3 1.2,0 2.2,-0.4 3,-1.3 0.8,-0.8 1.2,-1.8 1.2,-3 0,-1.2 -0.4,-2.2 -1.2,-3 -0.8,-0.8 -1.8,-1.2 -3,-1.2 -1.1,-0.1 -2.1,0.3 -3,1.2 z m 3,0.2 c 0.7,0 1.2,0.1 1.5,0.2 0.6,0.2 0.8,0.7 0.8,1.4 0,0.5 -0.2,0.8 -0.5,1.1 -0.2,0.1 -0.5,0.2 -0.8,0.3 0.4,0.1 0.7,0.2 0.9,0.5 0.2,0.3 0.3,0.6 0.3,0.8 l 0,1.2 -0.9,0 0,-0.7 c 0,-0.6 -0.2,-1 -0.5,-1.2 -0.2,-0.1 -0.6,-0.2 -1.1,-0.2 l -0.7,0 0,2.1 -1,0 0,-5.4 2,0 z m 1,0.9 c -0.2,-0.1 -0.6,-0.2 -1.2,-0.2 l -0.8,0 0,1.9 0.9,0 c 0.4,0 0.7,0 0.9,-0.1 0.4,-0.1 0.6,-0.4 0.6,-0.8 0,-0.4 -0.2,-0.6 -0.4,-0.8 z" fill="#040301"/><path d="m 211.7,161.6 c 0,18.4 -14.8,32.7 -33.7,32.7 l -140.1,0 C 19,194.4 4.3,180 4.3,161.6 L 4.3,37.1 C 4.3,18.7 19.2,4.2 38.3,4.2 l 140.2,0 c 18.7,0 33.3,14.4 33.3,32.9 l 0,124.5 z" fill="#ffab00"/><path d="m 173,122.1 -17.9,0 -3.1,-19.5 -11.5,19.3 -18.1,0 11,11.6 -9,19.5 19.8,-11.8 15.5,12 -2.9,-19.7" fill="#ffffff"/><path d="m 185.5,118.2 -27.1,0 -4.3,-27 -15.8,26.8 -3,0 c -1.8,-3.1 -2.5,-7.6 -2.5,-10.4 0,-4.6 0.3,-9.1 0.3,-15 0,-7.8 -2.3,-11.9 -8.4,-13.4 l 0,-0.2 c 12.9,-1.8 18.8,-10.4 18.8,-22.4 0,-17.1 -11.4,-20.8 -26.3,-20.8 l -40.1,0 -17,80.4 21.3,0 6.2,-29.3 14.2,0 c 7.6,0 10.7,3.7 10.7,10.8 0,5.4 -0.6,9.7 -0.6,13.8 0,1.5 0.3,5.1 1.4,6.5 l 15.4,16.3 -13.3,28.5 28.4,-16.9 21.2,16.3 -3.9,-26.9 24.4,-17.1 z m -77.3,-46.3 -17,0 4.1,-19.4 15.8,0 c 5.6,0 11.5,1.5 11.5,8.3 0,8.7 -6.7,11.1 -14.4,11.1 m 36,69.3 -19.8,11.8 9.1,-19.4 -11,-11.6 18.1,0 11.4,-19.3 3.1,19.5 18,0 -16.2,11.3 2.9,19.8 -15.6,-12.1 z" fill="#040301"/></svg></div>
+    <div class="coreWrap">
+      <canvas id="bkoCore"></canvas>
+      <div class="coreTxt"><em id="bkoPct">0%</em><span>LOADING</span></div>
+    </div>
     <div class="word">BLACKOUT</div>
     <div class="sub">TACTICAL SHOOTING TRAINING</div>
   </div>
+  <div class="enter" id="bkoEnter">点击进入</div>
   <div class="foot">
-    <div class="ldrow"><span>LOADING<em id="bkoPct"> </em></span><span>BLACKOUT / DUST II</span></div>
+    <div class="ldrow"><span>LOADING<em id="bkoPct2"> </em></span><span id="bkoStageTag">BLACKOUT / DUST II</span></div>
     <div class="line"><i></i></div>
   </div>
   <div class="tip">正在载入战术地图与武器模型，首次进入约需 3~8 秒…</div>
   <pre id="bko-err"></pre>
 </div>
+<script>
+(function(){
+  var cv=document.getElementById('bkoCore');
+  if(!cv||!cv.getContext) return;
+  var ctx=cv.getContext('2d');
+  var DPR=Math.min(2,window.devicePixelRatio||1), S=420, t0=performance.now();
+  function fit(){ var r=cv.getBoundingClientRect(); S=Math.max(160,r.width||420); cv.width=Math.round(S*DPR); cv.height=Math.round(S*DPR); ctx.setTransform(DPR,0,0,DPR,0,0); }
+  fit(); window.addEventListener('resize',fit);
+  function poly(cx,cy,r,n,rot,w,col){
+    ctx.beginPath();
+    for(var i=0;i<n;i++){var a=rot+i*Math.PI*2/n,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+    ctx.closePath();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();
+  }
+  function ticks(cx,cy,r1,r2,n,rot,col){
+    ctx.beginPath();
+    for(var i=0;i<n;i++){var a=rot+i*Math.PI*2/n;ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);}
+    ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.stroke();
+  }
+  function draw(){
+    var el=(performance.now()-t0)/1000, p=(window.__bkoLoadPct||0)/100;
+    var W=S,H=S,cx=W/2,cy=H/2,base=Math.min(W,H)*0.30;
+    ctx.clearRect(0,0,W,H);
+    ticks(cx,cy,base*1.30,base*1.38,72,el*0.18,'rgba(90,232,255,.34)');
+    ticks(cx,cy,base*1.15,base*1.19,24,-el*0.28,'rgba(90,232,255,.52)');
+    ctx.beginPath();
+    ctx.arc(cx,cy,base*1.24,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(p,0.015));
+    ctx.strokeStyle='rgba(64,220,255,.92)';ctx.lineWidth=2.5;ctx.lineCap='round';
+    ctx.shadowColor='rgba(64,220,255,.9)';ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+    for(var i=0;i<3;i++){
+      var sp=[6,3,4][i], rr=base*(0.52+i*0.17), dir=(i%2?-1:1);
+      poly(cx,cy,rr,sp,el*(0.5+i*0.26)*dir,'rgba(96,234,255,'+(0.72-i*0.15)+')',1.6-i*0.25);
+    }
+    poly(cx,cy,base*0.22,3,-el*1.3,'rgba(234,252,255,.38)',1.1);
+    var pl=0.5+0.5*Math.sin(el*3.1);
+    var g=ctx.createRadialGradient(cx,cy,0,cx,cy,base*0.44*(0.9+pl*0.2));
+    g.addColorStop(0,'rgba(64,220,255,'+(0.34+pl*0.26)+')');
+    g.addColorStop(1,'rgba(64,220,255,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,base*0.44,0,7);ctx.fill();
+    requestAnimationFrame(draw);
+  }
+  draw();
+  var dT=document.getElementById('dT'),dMem=document.getElementById('dMem'),dThr=document.getElementById('dThr');
+  setInterval(function(){
+    if(dT)dT.textContent=((performance.now()-t0)/1000).toFixed(1)+'s';
+    if(dMem)dMem.textContent=(1.6+Math.random()*0.6).toFixed(1)+'G';
+    if(dThr)dThr.textContent=('0'+(6+Math.floor(Math.random()*5))).slice(-2);
+  },210);
+})();
+</script>
 <script>
 (function(){
   window.__bkoLogs=[];
@@ -745,6 +832,10 @@ html.bko-ingame #bko-ann-open{display:none}
 
   var boot=document.getElementById('bko-boot');
   var pct=document.getElementById('bkoPct');
+  var pct2=document.getElementById('bkoPct2');
+  var enterEl=document.getElementById('bkoEnter');
+  var stageTag=document.getElementById('bkoStageTag');
+  var armed=false;
   var box=document.getElementById('bko-err');
   var tip=boot?boot.querySelector('.tip'):null;
   var t0=performance.now();
@@ -817,6 +908,9 @@ html.bko-ingame #bko-ann-open{display:none}
     else if(holdFrom===null){ p=Math.min(88,Math.round(el/45)); }
     else { p=Math.min(96,Math.round((performance.now()-holdFrom)/HOLD*100)); }
     if(pct) pct.textContent=" "+p+"%";
+    if(pct2) pct2.textContent=" "+p+"%";
+    window.__bkoLoadPct=p;
+    if(stageTag){ var st=window.__bkoReady?"READY":(window.__bkoScriptStart?"PARSING":"FETCHING"); if(stageTag.textContent!==st) stageTag.textContent=st; }
 
     if(tip && !readyAt){
       var m, sec=Math.round(el/1000);
@@ -833,7 +927,7 @@ html.bko-ingame #bko-ann-open{display:none}
 
     if(readyAt && holdFrom!==null){
       var need=Math.max(HOLD-(performance.now()-holdFrom), TAIL-(performance.now()-readyAt));
-      if(need<=0 && (glOK || el>12000)){ finish(); return; }
+      if(need<=0 && (glOK || el>12000)){ armFinish(); return; }
     }
     if(!window.__bkoScriptStart && el>90000 && !window.__bkoCleared){
       window.__bkoCleared=true;
@@ -851,21 +945,51 @@ html.bko-ingame #bko-ann-open{display:none}
         return;
       }
     }
-    if(!readyAt && el>60000 && window.__bkoForceStart){ finish(); return; }
+    if(!readyAt && el>60000 && window.__bkoForceStart){ armFinish(); return; }
     if(el>GIVEUP && !warned && !readyAt){
       warned=true;
       if(tip) tip.textContent='还在准备中（已 ' + Math.round(el/1000) + ' 秒）。如果一直停在这里，按 F3 查看自检信息。';
     }
   },120);
 
+  function armFinish(){
+    if(armed||done) return;
+    armed=true;
+    if(pct) pct.textContent=" 100%";
+    if(pct2) pct2.textContent=" 100%";
+    window.__bkoLoadPct=100;
+    if(stageTag) stageTag.textContent="READY";
+    var dSys=document.getElementById('dSys'), dLink=document.getElementById('dLink');
+    if(dSys) dSys.textContent="READY";
+    if(dLink) dLink.textContent="ONLINE";
+    if(enterEl) enterEl.classList.add('on');
+    if(boot) boot.classList.add('armed');
+    if(tip) tip.textContent="载入完成 · 点击进入";
+    if(boot) boot.style.cursor="pointer";
+    try{ window.__bkoArmed=true; }catch(e){}
+  }
+  window.__bkoArm=armFinish;
   function finish(){
+    if(done) return;
     done=true; clearInterval(iv);
     if(pct) pct.textContent=" 100%";
+    var fl=document.createElement('div');
+    fl.style.cssText='position:fixed;inset:0;z-index:100000;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(234,252,255,.95),rgba(64,220,255,.55) 30%,transparent 62%);opacity:0;transition:opacity .22s ease';
+    document.body.appendChild(fl);
+    requestAnimationFrame(function(){ fl.style.opacity='1'; });
+    setTimeout(function(){ fl.style.transition='opacity .5s ease'; fl.style.opacity='0'; },180);
+    setTimeout(function(){ if(fl.parentNode) fl.remove(); },760);
     if(boot){
       boot.classList.add('done');
-      setTimeout(function(){ if(boot.parentNode) boot.remove(); },650);
+      setTimeout(function(){ if(boot.parentNode) boot.remove(); },620);
     }
+    try{ if(window.__bkoEnterGame) window.__bkoEnterGame(); }catch(e){}
   }
+  window.__bkoFinish=finish;
+  function goIn(){ if(armed) finish(); }
+  if(enterEl) enterEl.addEventListener('click',function(e){ e.stopPropagation(); goIn(); });
+  if(boot) boot.addEventListener('click',function(){ goIn(); });
+  document.addEventListener('keydown',function(){ if(armed&&!done) finish(); },true);
 })();
 </script>
 
@@ -5104,8 +5228,9 @@ function joinRoom(A){if(typeof Peer=="undefined"){setStatus("PeerJS 加载失败
     } catch (e) { }
     return false;
   }
+  function bootAlive(){ return !!document.getElementById('bko-boot'); }
   function show() {
-    if (inGameNow()) return;
+    if (inGameNow() || bootAlive()) return;
     mask.hidden = false;
   }
   function hide() { mask.hidden = true; }
@@ -5127,6 +5252,12 @@ function joinRoom(A){if(typeof Peer=="undefined"){setStatus("PeerJS 加载失败
   } catch (e) { }
   function sync() {
     var g = inGameNow();
+    if (bootAlive()) {
+      if (!mask.hidden) mask.hidden = true;
+      if (!view.hidden) view.hidden = true;
+      if (openBtn.style.display !== 'none') openBtn.style.display = 'none';
+      return;
+    }
     if (g) {
       if (!mask.hidden) mask.hidden = true;
       if (!view.hidden) view.hidden = true;
@@ -5138,7 +5269,7 @@ function joinRoom(A){if(typeof Peer=="undefined"){setStatus("PeerJS 加载失败
   }
   setInterval(sync, 400);
   sync();
-  if (!inGame) mask.hidden = false;
+  if (!inGame && !bootAlive()) mask.hidden = false;
   window.__bkoAnnounce = show;
   window.__bkoAnnState = function () {
     return { inGame: inGame, maskHidden: mask.hidden, btnDisplay: openBtn.style.display };
